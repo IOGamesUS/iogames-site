@@ -383,6 +383,24 @@ footer {{
         </div>
         <span class="btn alt">Play Rummy Run</span>
       </a>
+      <a class="game" href="/crazypath/">
+        <div class="mini row" aria-hidden="true"><u class="f" style="color:#5fbfb2">8&clubs;&#xFE0E;</u><b style="color:#5fbfb2">&rsaquo;</b><u class="f" style="color:#ece6d6">8&spades;&#xFE0E;</u><b style="color:#5fbfb2">&rsaquo;</b><u class="f" style="color:#ece6d6">K&spades;&#xFE0E;</u></div>
+        <div class="gi">
+          <span class="gname">Crazy Path</span>
+          <span class="gdesc">A grid of cards and one path through all of them. Each step matches suit or rank.</span>
+          <span class="gmeta">Path puzzle &middot; about 2 minutes</span>
+        </div>
+        <span class="btn cool">Play Crazy Path</span>
+      </a>
+      <a class="game" href="/pokerrows/">
+        <div class="mini row" aria-hidden="true"><u class="f" style="color:#e8604c">9&hearts;&#xFE0E;</u><u class="f" style="color:#ece6d6">9&spades;&#xFE0E;</u><u class="c"></u><b style="color:#f2c14e;font-size:.75rem">PAIR</b></div>
+        <div class="gi">
+          <span class="gname">Poker Rows</span>
+          <span class="gdesc">Place the cards so every row and column makes the poker hand written beside it.</span>
+          <span class="gmeta">Card logic puzzle &middot; about 3 minutes</span>
+        </div>
+        <span class="btn">Play Poker Rows</span>
+      </a>
       <div class="game soon">More daily puzzles<br>are on the way.</div>
     </div>
     <div class="dots" id="dots" role="group" aria-label="Choose a puzzle"></div>
