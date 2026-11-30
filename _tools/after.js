@@ -36,7 +36,8 @@
   function scoreOf(id, S) {
     if (id === "wordtangle" || id === "pemdash" || id === "pokerrows") return (S.checks || 0) + (S.hintCount || 0);
     if (id === "meld") return (S.breaks || 0) + (S.hints || 0);
-    return (S.backs || 0) + (S.hints || 0);
+    if (id === "crazypath") return (S.backs || 0) + (S.hints || 0);
+    return (S.checks || 0) + (S.hints || 0);
   }
   function today(g) {
     var cur = get(g.key + ":current") || get(g.key + ":last") || 1;

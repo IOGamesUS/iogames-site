@@ -12,5 +12,6 @@ Not published: GitHub Pages skips folders that start with an underscore.
 - `after.js`: the panel under every finished puzzle (percentile and links to the other games), added by build_game.py.
 - `crazypath/`: built but not yet published; publish with `python3 _tools/build_game.py crazypath` once the counter lists it.
 - `pokerrows/`: built but not yet published. `gen.py` makes 3x3 and 4x4 grids with exactly one answer. Preview without the counter: `python3 _tools/build_game.py pokerrows /path/preview.html`.
+- `nextinline/`, `scales/`: built but not yet published. Every puzzle in these can always be finished (unlimited checks; score counts them).
 
 Puzzle ids are play order. The counter serves today's puzzle number per game and moves on overnight only if the current puzzle was played.
