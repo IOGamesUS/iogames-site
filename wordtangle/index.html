@@ -225,7 +225,7 @@ footer { font: .75rem/1.5 var(--mono); color: var(--muted); text-align: center; 
       <li>Four words make the sides of the rectangle. Words share their corner letters.</li>
       <li>Arrows show which way each word reads. On harder days the arrows are hidden: a hint can show them.</li>
       <li>Tap a square or a clue, then type. Tap a corner again to switch words.</li>
-      <li>Fill every square, then <b>Check</b>. Correct words lock in. You get 3 checks.</li>
+      <li>Fill every square, then <b>Check</b>. Correct words lock in. Check as often as you like: every puzzle can be finished.</li>
       <li>Your score is checks used plus hints used, like golf: beat the par. Ties go to the faster time.</li>
     </ul>
   </details>
@@ -240,7 +240,7 @@ footer { font: .75rem/1.5 var(--mono); color: var(--muted); text-align: center; 
       </div>
       <div class="actions">
         <button class="check" id="check" type="button" disabled>Check</button>
-        <div class="pips" id="pips" aria-label="Checks left"></div>
+        <div class="pips" id="pips" aria-label="Checks used"></div>
       </div>
       <p class="msg" id="msg"></p>
       <div class="kb" id="kb"></div>
@@ -439,12 +439,7 @@ footer { font: .75rem/1.5 var(--mono); color: var(--muted); text-align: center; 
       else wrong.push(s);
     });
     if (!wrong.length) { finish("solved"); return; }
-    if (S.checks >= MAX_CHECKS) {
-      allCells().forEach(function (c) { var key = k(c); if (!S.locked[key]) { S.failCells = S.failCells || {}; S.failCells[key] = S.letters[key] !== sol[key]; S.letters[key] = sol[key]; } });
-      finish("failed"); return;
-    }
-    var left = MAX_CHECKS - S.checks;
-    msg((4 - wrong.length) + " of 4 words right. " + left + (left === 1 ? " check" : " checks") + " left.", "bad");
+    msg((4 - wrong.length) + " of 4 words right. Keep going.", "bad");
     save(); render();
     wrong.forEach(function (s) { geoCells(P, s).forEach(function (c) { var el = boardEl.querySelector('[data-rc="' + k(c) + '"]'); if (el && !S.locked[k(c)]) { el.classList.remove("wrong"); void el.offsetWidth; el.classList.add("wrong"); } }); });
     if (S.done[active.side]) nextSide(), render();
@@ -517,7 +512,7 @@ footer { font: .75rem/1.5 var(--mono); color: var(--muted); text-align: center; 
       lines.push(line);
     }
     var head = "WordTangle #" + P.id + " ";
-    head += S.status === "solved" ? score() + " (par " + P.par + ", " + vsPar() + ") in " + fmt(S.elapsed) + "\n" + S.checks + "/" + MAX_CHECKS + " checks, " + (S.hintCount || 0) + " hints" : "X/" + MAX_CHECKS;
+    head += S.status === "solved" ? score() + " (par " + P.par + ", " + vsPar() + ") in " + fmt(S.elapsed) + "\n" + S.checks + (S.checks === 1 ? " check, " : " checks, ") + (S.hintCount || 0) + " hints" : "X/" + MAX_CHECKS;
     return head + "\n" + lines.join("\n") + "\niogames.us/wordtangle";
   }
 
@@ -567,7 +562,7 @@ footer { font: .75rem/1.5 var(--mono); color: var(--muted); text-align: center; 
     var full = filled();
     $("check").disabled = !playing || !full;
     $("check").textContent = full ? "Check" : "Fill every square to check";
-    var pips = ""; for (var i = 0; i < MAX_CHECKS; i++) pips += '<span class="pip' + (i < S.checks ? " used" : "") + '"></span>';
+    var pips = ""; for (var i = 0; i < Math.min(S.checks, 8); i++) pips += '<span class="pip used"></span>'; pips += '<span style="margin-left:4px;font:.75rem/1 var(--mono);color:var(--muted)">' + S.checks + (S.checks === 1 ? ' check' : ' checks') + '</span>';
     $("pips").innerHTML = pips;
     $("clock").textContent = fmt(S.elapsed);
 
@@ -695,7 +690,8 @@ footer { font: .75rem/1.5 var(--mono); color: var(--muted); text-align: center; 
   function scoreOf(id, S) {
     if (id === "wordtangle" || id === "pemdash" || id === "pokerrows") return (S.checks || 0) + (S.hintCount || 0);
     if (id === "meld") return (S.breaks || 0) + (S.hints || 0);
-    return (S.backs || 0) + (S.hints || 0);
+    if (id === "crazypath") return (S.backs || 0) + (S.hints || 0);
+    return (S.checks || 0) + (S.hints || 0);
   }
   function today(g) {
     var cur = get(g.key + ":current") || get(g.key + ":last") || 1;

@@ -142,7 +142,7 @@ footer { font: .75rem/1.5 var(--mono); color: var(--muted); text-align: center; 
       <li>Normal order of operations: &times; and &divide; before + and &minus;.</li>
       <li>Every step must stay a whole number, zero or more. No fractions, no negatives.</li>
       <li>Tap a gap, then tap a sign. Tap a placed sign to take it back.</li>
-      <li>Fill every gap, then <b>Check</b>. You get 3 checks. Your score is checks plus hints, like golf: beat the par.</li>
+      <li>Fill every gap, then <b>Check</b>. Check as often as you like: every puzzle can be finished. Your score is checks plus hints, like golf: beat the par.</li>
     </ul>
   </details>
 
@@ -160,7 +160,7 @@ footer { font: .75rem/1.5 var(--mono); color: var(--muted); text-align: center; 
       <button class="btn-s" id="hint" type="button">Hint: place a sign</button>
     </div>
     <div class="actions" style="justify-content:space-between">
-      <div class="pips" id="pips" aria-label="Checks left"></div>
+      <div class="pips" id="pips" aria-label="Checks used"></div>
       <button class="btn-s" id="clear" type="button" style="min-height:36px">Clear</button>
     </div>
     <p class="msg" id="msg" aria-live="polite"></p>
@@ -279,13 +279,7 @@ footer { font: .75rem/1.5 var(--mono); color: var(--muted); text-align: center; 
     S.rows.push(ops.map(function (o, j) { return S.locked[j] ? 1 : (o === P.sol[j] ? 2 : 0); }));
     if (L.v !== undefined && R.v !== undefined && L.v === R.v) { finish("solved"); return; }
     function side(name, r) { return r.err === "frac" ? name + " side has a division that isn't whole" : r.err === "neg" ? name + " side goes below zero" : name + " side = " + r.v; }
-    if (S.checks >= MAX_CHECKS) {
-      var taken = {};
-      S.slots = P.sol.map(function (sign) { for (var c = 0; c < P.pool.length; c++) if (P.pool[c] === sign && !taken[c]) { taken[c] = 1; return c; } return null; });
-      finish("failed"); return;
-    }
-    var left = MAX_CHECKS - S.checks;
-    msg(side("Left", L) + ". " + side("Right", R) + ". " + left + (left === 1 ? " check" : " checks") + " left.", "bad");
+    msg(side("Left", L) + ". " + side("Right", R) + ". Keep going.", "bad");
     save(); render();
     document.querySelectorAll(".slot").forEach(function (el) { el.classList.remove("wrong"); void el.offsetWidth; el.classList.add("wrong"); });
   }
@@ -360,7 +354,7 @@ footer { font: .75rem/1.5 var(--mono); color: var(--muted); text-align: center; 
     $("check").disabled = !playing || !full;
     $("check").textContent = full ? "Check" : "Fill every gap";
     $("hint").disabled = !playing;
-    var pips = ""; for (var i = 0; i < MAX_CHECKS; i++) pips += '<span class="pip' + (i < S.checks ? " used" : "") + '"></span>';
+    var pips = ""; for (var i = 0; i < Math.min(S.checks, 8); i++) pips += '<span class="pip used"></span>'; pips += '<span style="margin-left:4px;font:.75rem/1 var(--mono);color:var(--muted)">' + S.checks + (S.checks === 1 ? ' check' : ' checks') + '</span>';
     $("pips").innerHTML = pips;
     $("clock").textContent = fmt(S.elapsed);
     $("play").hidden = !playing; $("result").hidden = playing;
