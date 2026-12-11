@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Assist</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Assist: a daily hockey puzzle from IO Games. Slide the puck to every teammate, then into the net.">
+<meta name="theme-color" content="#14111f">
+
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'><rect width='8' height='8' fill='%2314111f'/><rect x='3.5' y='0.5' width='1' height='1' fill='%23f2c14e'/><rect x='2.5' y='1.5' width='3' height='1' fill='%23f2c14e'/><rect x='1.5' y='2.5' width='5' height='1' fill='%23f2c14e'/><rect x='0.5' y='3.5' width='7' height='1' fill='%23f2c14e'/><rect x='1.5' y='4.5' width='5' height='1' fill='%23f2c14e'/><rect x='2.5' y='5.5' width='3' height='1' fill='%23f2c14e'/><rect x='3.5' y='6.5' width='1' height='1' fill='%23f2c14e'/></svg>">
+<style>
+/* Layout: one phone-width column. Header, the rink grid with the puck on top, an arrow pad, actions, rules. */
+:root {
+  --bg: #14111f;
+  --panel: #1d1930;
+  --cell: #262040;
+  --edge: #3a3352;
+  --ink: #ece6d6;
+  --muted: #a59fb8;
+  --gold: #f2c14e;
+  --ember: #e8604c;
+  --teal: #5fbfb2;
+  --shadow: #0a0812;
+  --ice: #d9ecf2;
+  --ice2: #c4e0ea;
+  --thin: #9ccfe0;
+  --water: #1f4e78;
+  --line: #e8604c;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+svg { display: block; }
+.title { image-rendering: pixelated; height: 20px; width: auto; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+.wrap { max-width: 520px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px 32px; display: grid; gap: 14px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.top a.home { font: 600 .75rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); text-decoration: none; }
+.meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; font: .8125rem/1.3 var(--mono); color: var(--muted); }
+.meta .clock { color: var(--ink); font-variant-numeric: tabular-nums; font-size: 1.125rem; font-weight: 700; }
+.proto { display: flex; align-items: center; gap: 8px; }
+.proto button { min-width: 36px; min-height: 32px; background: var(--panel); border: 2px solid var(--edge); color: var(--ink); cursor: pointer; }
+.proto button:disabled { opacity: .35; cursor: default; }
+details.how { background: var(--panel); border: 2px solid var(--edge); padding: 10px 14px; }
+details.how summary { cursor: pointer; font: 600 .8125rem/1.4 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
+details.how ul { margin: 10px 0 2px; padding-left: 18px; display: grid; gap: 6px; font-size: .9375rem; }
+.key { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -2px; border: 1px solid var(--edge); }
+
+/* the rink: boards around a grid of ice squares, with the puck as a layer on top */
+.rink-wrap { display: flex; justify-content: center; }
+.rink { position: relative; display: grid; background: var(--ice2); border: 6px solid #f3ecda; box-shadow: 0 0 0 3px var(--shadow), 6px 6px 0 3px var(--shadow); touch-action: none; user-select: none; -webkit-user-select: none; border-radius: 14px; overflow: hidden; }
+.sq { position: relative; width: var(--s); height: var(--s); background: var(--ice); outline: 1px solid rgba(10, 8, 18, .06); }
+.sq.thin { background: var(--thin); background-image: linear-gradient(135deg, transparent 45%, rgba(255,255,255,.55) 46%, rgba(255,255,255,.55) 52%, transparent 53%); }
+.sq.cracked { background: var(--thin); background-image: linear-gradient(135deg, transparent 44%, #1f4e78 45%, #1f4e78 50%, transparent 51%), linear-gradient(45deg, transparent 44%, #1f4e78 45%, #1f4e78 50%, transparent 51%); }
+.sq.water { background: var(--water); background-image: radial-gradient(circle at 30% 35%, rgba(255,255,255,.35) 8%, transparent 10%), radial-gradient(circle at 65% 65%, rgba(255,255,255,.25) 6%, transparent 8%); }
+.sq svg { position: absolute; inset: 12%; width: 76%; height: 76%; image-rendering: pixelated; }
+.sq.got svg { opacity: .28; }
+.sq.hintpath { box-shadow: inset 0 0 0 3px var(--gold); }
+.puck { position: absolute; left: 0; top: 0; width: var(--s); height: var(--s); display: grid; place-items: center; transition: transform var(--t, 0ms) linear; pointer-events: none; z-index: 2; }
+.puck i { width: 58%; height: 46%; border-radius: 50%; background: #111; box-shadow: inset 0 -4px 0 #333, 0 3px 0 rgba(0,0,0,.25); }
+.puck.sunk i { opacity: .35; transform: scale(.6); }
+.puck.scored i { box-shadow: 0 0 0 4px var(--gold); }
+
+.status { display: flex; justify-content: space-between; align-items: center; gap: 10px; font: .8125rem/1.4 var(--mono); color: var(--muted); }
+.status b { color: var(--ink); }
+.mates { display: flex; gap: 4px; align-items: center; }
+.mates span { width: 14px; height: 14px; background: var(--edge); border: 2px solid var(--shadow); }
+.mates span.on { background: var(--teal); }
+
+/* arrow pad */
+.pad { display: grid; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(2, 52px); gap: 6px; justify-content: center; }
+.pad button { background: var(--cell); border: 2px solid var(--edge); box-shadow: 2px 2px 0 var(--shadow); font: 700 1.25rem/1 var(--mono); color: var(--ink); cursor: pointer; touch-action: manipulation; }
+.pad button:active { transform: translate(2px, 2px); box-shadow: none; }
+.pad button.flash { border-color: var(--gold); background: #3d3320; color: var(--gold); }
+.pad .u { grid-column: 2; grid-row: 1; } .pad .l { grid-column: 1; grid-row: 2; } .pad .d { grid-column: 2; grid-row: 2; } .pad .r { grid-column: 3; grid-row: 2; }
+
+.actions { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.btn-s { min-height: 44px; padding: 6px 14px; background: var(--cell); border: 2px solid var(--edge); color: var(--gold); font: 700 .75rem/1.2 var(--mono); letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+.btn-s:disabled { color: var(--muted); opacity: .5; cursor: default; }
+.msg { min-height: 1.4em; margin: 0; text-align: center; font: .875rem/1.4 var(--mono); color: var(--muted); }
+.msg.bad { color: var(--ember); }
+.msg.good { color: var(--gold); }
+.go {
+  flex: 1; min-height: 48px;
+  font: 700 .9375rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase;
+  color: var(--shadow); background: var(--gold); border: 3px solid var(--shadow);
+  box-shadow: inset -3px -3px 0 rgba(0,0,0,.25), inset 3px 3px 0 rgba(255,255,255,.35), 4px 4px 0 var(--shadow);
+  cursor: pointer;
+}
+.go.alt { background: var(--ink); }
+.result { background: var(--panel); border: 3px solid var(--edge); box-shadow: 6px 6px 0 var(--shadow); padding: 18px 16px; display: grid; gap: 12px; }
+.result h2 { margin: 0; font: 700 1.125rem/1.3 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--gold); }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
+.stats b { display: block; font: 700 1.375rem/1.2 var(--mono); font-variant-numeric: tabular-nums; }
+.stats span { font: .6875rem/1.3 var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.share-pre { margin: 0; padding: 10px; background: var(--bg); border: 2px solid var(--edge); font: .875rem/1.35 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.row2 { display: flex; flex-wrap: wrap; gap: 10px; }
+.row2 .go { flex: 1 1 140px; }
+footer { font: .75rem/1.5 var(--mono); color: var(--muted); text-align: center; }
+footer a { color: var(--gold); text-underline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .puck { transition: none; } }
+#again { display: none !important; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <h1 style="margin:0"><svg class="title" viewBox="0 0 36 8" role="img" aria-label="Assist" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="1" width="3" height="1" fill="#7a4a1c"/><rect x="1" y="2" width="1" height="1" fill="#7a4a1c"/><rect x="5" y="2" width="1" height="1" fill="#7a4a1c"/><rect x="1" y="3" width="1" height="1" fill="#7a4a1c"/><rect x="5" y="3" width="1" height="1" fill="#7a4a1c"/><rect x="1" y="4" width="5" height="1" fill="#7a4a1c"/><rect x="1" y="5" width="1" height="1" fill="#7a4a1c"/><rect x="5" y="5" width="1" height="1" fill="#7a4a1c"/><rect x="1" y="6" width="1" height="1" fill="#7a4a1c"/><rect x="5" y="6" width="1" height="1" fill="#7a4a1c"/><rect x="1" y="7" width="1" height="1" fill="#7a4a1c"/><rect x="5" y="7" width="1" height="1" fill="#7a4a1c"/><rect x="8" y="1" width="4" height="1" fill="#7a4a1c"/><rect x="7" y="2" width="1" height="1" fill="#7a4a1c"/><rect x="7" y="3" width="1" height="1" fill="#7a4a1c"/><rect x="8" y="4" width="3" height="1" fill="#7a4a1c"/><rect x="11" y="5" width="1" height="1" fill="#7a4a1c"/><rect x="11" y="6" width="1" height="1" fill="#7a4a1c"/><rect x="7" y="7" width="4" height="1" fill="#7a4a1c"/><rect x="14" y="1" width="4" height="1" fill="#7a4a1c"/><rect x="13" y="2" width="1" height="1" fill="#7a4a1c"/><rect x="13" y="3" width="1" height="1" fill="#7a4a1c"/><rect x="14" y="4" width="3" height="1" fill="#7a4a1c"/><rect x="17" y="5" width="1" height="1" fill="#7a4a1c"/><rect x="17" y="6" width="1" height="1" fill="#7a4a1c"/><rect x="13" y="7" width="4" height="1" fill="#7a4a1c"/><rect x="19" y="1" width="5" height="1" fill="#7a4a1c"/><rect x="21" y="2" width="1" height="1" fill="#7a4a1c"/><rect x="21" y="3" width="1" height="1" fill="#7a4a1c"/><rect x="21" y="4" width="1" height="1" fill="#7a4a1c"/><rect x="21" y="5" width="1" height="1" fill="#7a4a1c"/><rect x="21" y="6" width="1" height="1" fill="#7a4a1c"/><rect x="19" y="7" width="5" height="1" fill="#7a4a1c"/><rect x="26" y="1" width="4" height="1" fill="#7a4a1c"/><rect x="25" y="2" width="1" height="1" fill="#7a4a1c"/><rect x="25" y="3" width="1" height="1" fill="#7a4a1c"/><rect x="26" y="4" width="3" height="1" fill="#7a4a1c"/><rect x="29" y="5" width="1" height="1" fill="#7a4a1c"/><rect x="29" y="6" width="1" height="1" fill="#7a4a1c"/><rect x="25" y="7" width="4" height="1" fill="#7a4a1c"/><rect x="31" y="1" width="5" height="1" fill="#7a4a1c"/><rect x="33" y="2" width="1" height="1" fill="#7a4a1c"/><rect x="33" y="3" width="1" height="1" fill="#7a4a1c"/><rect x="33" y="4" width="1" height="1" fill="#7a4a1c"/><rect x="33" y="5" width="1" height="1" fill="#7a4a1c"/><rect x="33" y="6" width="1" height="1" fill="#7a4a1c"/><rect x="33" y="7" width="1" height="1" fill="#7a4a1c"/><rect x="1" y="0" width="3" height="1" fill="#f2c14e"/><rect x="0" y="1" width="1" height="1" fill="#f2c14e"/><rect x="4" y="1" width="1" height="1" fill="#f2c14e"/><rect x="0" y="2" width="1" height="1" fill="#f2c14e"/><rect x="4" y="2" width="1" height="1" fill="#f2c14e"/><rect x="0" y="3" width="5" height="1" fill="#f2c14e"/><rect x="0" y="4" width="1" height="1" fill="#f2c14e"/><rect x="4" y="4" width="1" height="1" fill="#f2c14e"/><rect x="0" y="5" width="1" height="1" fill="#f2c14e"/><rect x="4" y="5" width="1" height="1" fill="#f2c14e"/><rect x="0" y="6" width="1" height="1" fill="#f2c14e"/><rect x="4" y="6" width="1" height="1" fill="#f2c14e"/><rect x="7" y="0" width="4" height="1" fill="#f2c14e"/><rect x="6" y="1" width="1" height="1" fill="#f2c14e"/><rect x="6" y="2" width="1" height="1" fill="#f2c14e"/><rect x="7" y="3" width="3" height="1" fill="#f2c14e"/><rect x="10" y="4" width="1" height="1" fill="#f2c14e"/><rect x="10" y="5" width="1" height="1" fill="#f2c14e"/><rect x="6" y="6" width="4" height="1" fill="#f2c14e"/><rect x="13" y="0" width="4" height="1" fill="#f2c14e"/><rect x="12" y="1" width="1" height="1" fill="#f2c14e"/><rect x="12" y="2" width="1" height="1" fill="#f2c14e"/><rect x="13" y="3" width="3" height="1" fill="#f2c14e"/><rect x="16" y="4" width="1" height="1" fill="#f2c14e"/><rect x="16" y="5" width="1" height="1" fill="#f2c14e"/><rect x="12" y="6" width="4" height="1" fill="#f2c14e"/><rect x="18" y="0" width="5" height="1" fill="#f2c14e"/><rect x="20" y="1" width="1" height="1" fill="#f2c14e"/><rect x="20" y="2" width="1" height="1" fill="#f2c14e"/><rect x="20" y="3" width="1" height="1" fill="#f2c14e"/><rect x="20" y="4" width="1" height="1" fill="#f2c14e"/><rect x="20" y="5" width="1" height="1" fill="#f2c14e"/><rect x="18" y="6" width="5" height="1" fill="#f2c14e"/><rect x="25" y="0" width="4" height="1" fill="#f2c14e"/><rect x="24" y="1" width="1" height="1" fill="#f2c14e"/><rect x="24" y="2" width="1" height="1" fill="#f2c14e"/><rect x="25" y="3" width="3" height="1" fill="#f2c14e"/><rect x="28" y="4" width="1" height="1" fill="#f2c14e"/><rect x="28" y="5" width="1" height="1" fill="#f2c14e"/><rect x="24" y="6" width="4" height="1" fill="#f2c14e"/><rect x="30" y="0" width="5" height="1" fill="#f2c14e"/><rect x="32" y="1" width="1" height="1" fill="#f2c14e"/><rect x="32" y="2" width="1" height="1" fill="#f2c14e"/><rect x="32" y="3" width="1" height="1" fill="#f2c14e"/><rect x="32" y="4" width="1" height="1" fill="#f2c14e"/><rect x="32" y="5" width="1" height="1" fill="#f2c14e"/><rect x="32" y="6" width="1" height="1" fill="#f2c14e"/></svg></h1>
+    <a class="home" href="/#daily">&lsaquo; All puzzles</a>
+  </header>
+
+  <div class="meta">
+    <div class="proto" id="proto" aria-label="Puzzle picker">
+      <button id="prev" type="button" aria-label="Previous puzzle">&lsaquo;</button>
+      <span id="pnum">#1</span>
+      <button id="next" type="button" aria-label="Next puzzle">&rsaquo;</button>
+    </div>
+    <span id="shape"></span>
+    <span class="clock" id="clock" aria-label="Time">0:00</span>
+  </div>
+
+  <details class="how" id="how">
+    <summary>How to play</summary>
+    <ul>
+      <li>Swipe on the rink, use the arrows or your keyboard to shoot the puck. It slides until it hits the boards or a cone.</li>
+      <li><b>Teammates</b> catch the puck: it stops on them and that counts as a pass. Pass to every teammate.</li>
+      <li>The <b>net</b> stays closed (it stops the puck like the boards) until every teammate has had a pass. Then slide into it to score.</li>
+      <li><b>Thin ice</b> (darker, with a streak) cracks when the puck crosses it. Cross a cracked square again and the puck sinks: tap <b>Undo</b>.</li>
+      <li>Fastest time wins. Undo and Restart are free; each hint adds 10 seconds.</li>
+    </ul>
+  </details>
+
+  <div class="rink-wrap"><div class="rink" id="rink" role="grid" aria-label="Rink"></div></div>
+
+  <div id="play" style="display:grid;gap:12px">
+    <div class="status">
+      <span>Passes <span class="mates" id="mates"></span></span>
+      <span id="moves"></span>
+    </div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+    <div class="pad" role="group" aria-label="Shoot the puck">
+      <button type="button" class="u" data-d="U" aria-label="Up">&uarr;</button>
+      <button type="button" class="l" data-d="L" aria-label="Left">&larr;</button>
+      <button type="button" class="d" data-d="D" aria-label="Down">&darr;</button>
+      <button type="button" class="r" data-d="R" aria-label="Right">&rarr;</button>
+    </div>
+    <div class="actions">
+      <button class="btn-s" id="undo" type="button">Undo</button>
+      <button class="btn-s" id="restart" type="button">Restart</button>
+      <button class="btn-s" id="hint" type="button">Hint +10s</button>
+    </div>
+  </div>
+
+  <section class="result" id="result" hidden>
+    <h2>Goal!</h2>
+    <div id="rline"></div>
+    <div class="stats" id="stats"></div>
+    <pre class="share-pre" id="sharePre"></pre>
+    <div class="row2">
+      <button class="go" id="share" type="button">Copy result</button>
+      <button class="go alt" id="again" type="button">Reset puzzle</button>
+    </div>
+  </section>
+
+  <footer>Assist by IO Games, the makers of <a href="https://play.iogames.us">Rummycraft</a>. Your progress stays on this device. Finished puzzles are counted anonymously (puzzle number, result and score only).</footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var GAME = "assist", LIVE = true, API = "https://script.google.com/macros/s/AKfycbzxlJIAAwQbGZ2rSdf8uBiRgskIYVQDvIWddeXoB1oAFMRCLFsgr0P7StOB6naYKIwz/exec";
+  var KEY = "iogames-as", HINT_MS = 10000;
+  function report(st) {
+    if (!LIVE || !API) return;
+    try { fetch(API, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ game: GAME, puzzle: P.id, result: st, secs: Math.round(S.elapsed / 1000), score: 0 }) }).catch(function () {}); } catch (e) {}
+  }
+  function dec(s) {
+    var b = atob(s), o = "";
+    for (var i = 0; i < b.length; i++) o += String.fromCharCode(b.charCodeAt(i) ^ KEY.charCodeAt(i % KEY.length));
+    return JSON.parse(o);
+  }
+  var PUZZLES = dec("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");
+  var DIRS = { U: [-1, 0], D: [1, 0], L: [0, -1], R: [0, 1] };
+  var ARROW = { U: "↑", D: "↓", L: "←", R: "→" };
+  var WORD = { U: "up", D: "down", L: "left", R: "right" };
+  function store(k, v) { try { if (v === undefined) { var r = localStorage.getItem(k); return r ? JSON.parse(r) : null; } localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
+  function $(id) { return document.getElementById(id); }
+
+  /* pixel icons */
+  function svg(rows, pal, label) {
+    var r = "", n = rows.length;
+    rows.forEach(function (row, y) { for (var x = 0; x < row.length; x++) { var c = pal[row[x]]; if (c) r += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + c + '"/>'; } });
+    return '<svg viewBox="0 0 ' + rows[0].length + " " + n + '" shape-rendering="crispEdges" role="img" aria-label="' + label + '">' + r + "</svg>";
+  }
+  var ICON = {
+    mate: svg(["...kkk...", "..kffk...", "..kffk...", ".kjjjjk..", "kjjwjjjk.", "kjjjjjjks", ".kjjjjks.", "..kbbks..", "..kk.kk.."], { k: "#0a0812", f: "#e0a87a", j: "#5fbfb2", w: "#ece6d6", b: "#2a2540", s: "#a59fb8" }, "teammate"),
+    cone: svg(["....k....", "...kok...", "...kok...", "..kowok..", "..kowok..", ".koooook.", ".koooook.", "kkkkkkkkk"], { k: "#0a0812", o: "#e8604c", w: "#ece6d6" }, "cone"),
+    netShut: svg(["kkkkkkkkk", "krrrrrrrk", "kr.x.x.rk", "kr.x.x.rk", "kr.x.x.rk", "krrrrrrrk", "k.......k"], { k: "#0a0812", r: "#8a7d99", x: "#5a5070" }, "net, closed"),
+    netOpen: svg(["kkkkkkkkk", "krrrrrrrk", "kr.w.w.rk", "kr.w.w.rk", "kr.w.w.rk", "krrrrrrrk", "k.......k"], { k: "#0a0812", r: "#e8604c", w: "#ece6d6" }, "net, open")
+  };
+
+  var P, S, idx, last = 0, H, W, cones, thin, mates, start, net, size, busy = false;
+  function parse() {
+    H = P.rows.length; W = P.rows[0].length; cones = {}; thin = []; mates = []; start = net = null;
+    for (var r = 0; r < H; r++) for (var c = 0; c < W; c++) {
+      var ch = P.rows[r][c], k = r * W + c;
+      if (ch === "#") cones[k] = 1; else if (ch === "t") thin.push(k); else if (ch === "p") mates.push(k);
+      else if (ch === "G") net = k; else if (ch === "S") start = k;
+    }
+  }
+  function allGot(got) { return got === (1 << mates.length) - 1; }
+
+  /* the same slide rule as the puzzle generator; returns the squares passed through for animation */
+  function slide(st, d) {
+    var dr = DIRS[d][0], dc = DIRS[d][1];
+    var r = Math.floor(st.pos / W), c = st.pos % W, got = st.got, cr = st.cracked, path = [];
+    while (true) {
+      var nr = r + dr, nc = c + dc, nk = nr * W + nc;
+      if (nr < 0 || nr >= H || nc < 0 || nc >= W || cones[nk]) break;
+      if (nk === net) { if (allGot(got)) { path.push(nk); return { pos: nk, got: got, cracked: cr, res: "goal", path: path }; } break; }
+      var ti = thin.indexOf(nk);
+      if (ti >= 0) { var b = 1 << ti; if (cr & b) { path.push(nk); return { pos: nk, got: got, cracked: cr, res: "sink", path: path }; } cr |= b; }
+      r = nr; c = nc; path.push(nk);
+      var mi = mates.indexOf(nk);
+      if (mi >= 0 && !(got & (1 << mi))) { got |= 1 << mi; break; }
+    }
+    if (!path.length) return null;
+    return { pos: r * W + c, got: got, cracked: cr, res: "move", path: path };
+  }
+  /* shortest way to score from a state (breadth-first search); used for hints */
+  function solveFrom(st) {
+    var key = function (s) { return s.pos + "," + s.got + "," + s.cracked; };
+    var seen = {}, q = [{ s: st, first: null }]; seen[key(st)] = 1;
+    while (q.length) {
+      var cur = q.shift();
+      for (var d in DIRS) {
+        var n = slide(cur.s, d);
+        if (!n || n.res === "sink") continue;
+        var f = cur.first || d;
+        if (n.res === "goal") return f;
+        var k = key(n); if (seen[k]) continue; seen[k] = 1;
+        q.push({ s: { pos: n.pos, got: n.got, cracked: n.cracked }, first: f });
+      }
+    }
+    return null;
+  }
+
+  function fresh() { return { hist: [], hints: 0, elapsed: 0, started: false, status: "playing" }; }
+  function cur() { return S.hist.length ? S.hist[S.hist.length - 1] : { pos: start, got: 0, cracked: 0, res: "move" }; }
+  function save() { store(KEY + ":p:" + P.id, S); }
+  function load(i) {
+    idx = i; P = PUZZLES[i]; parse();
+    S = store(KEY + ":p:" + P.id) || fresh();
+    store(KEY + ":last", P.id);
+    $("pnum").textContent = "#" + P.id;
+    $("prev").disabled = i === 0; $("next").disabled = i === PUZZLES.length - 1;
+    $("shape").textContent = W + " × " + H + " · " + mates.length + " teammates";
+    build(); msg(""); render(true);
+  }
+  function start0() { if (!S.started && S.status === "playing") { S.started = true; last = Date.now(); save(); } }
+
+  function build() {
+    var rink = $("rink"); rink.innerHTML = "";
+    var avail = Math.min(document.documentElement.clientWidth, 520) - 32 - 24;
+    size = Math.max(34, Math.min(56, Math.floor(avail / W)));
+    rink.style.gridTemplateColumns = "repeat(" + W + ", " + size + "px)";
+    rink.style.setProperty("--s", size + "px");
+    for (var k = 0; k < H * W; k++) { var d = document.createElement("div"); d.className = "sq"; d.dataset.k = k; rink.appendChild(d); }
+    var p = document.createElement("div"); p.className = "puck"; p.id = "puck"; p.innerHTML = "<i></i>"; rink.appendChild(p);
+  }
+  function placePuck(k, ms) {
+    var p = $("puck"); p.style.setProperty("--t", (ms || 0) + "ms");
+    p.style.transform = "translate(" + (k % W) * size + "px, " + Math.floor(k / W) * size + "px)";
+  }
+
+  function push(d) {
+    if (S.status !== "playing" || busy) return;
+    var st = cur();
+    if (st.res === "sink") { msg("The puck went through the ice. Tap Undo.", "bad"); return; }
+    var n = slide(st, d);
+    if (!n) { msg("It can't move " + WORD[d] + " from here."); return; }
+    start0();
+    S.hist.push({ pos: n.pos, got: n.got, cracked: n.cracked, res: n.res, d: d });
+    var ms = Math.min(420, 70 * n.path.length);
+    busy = true;
+    placePuck(n.pos, ms);
+    clearHint();
+    setTimeout(function () {
+      busy = false;
+      if (n.res === "goal") { finish(); return; }
+      if (n.res === "sink") msg("Splash! That ice was already cracked. Tap Undo.", "bad");
+      else if (n.got !== st.got) msg(allGot(n.got) ? "All passes made. The net is open: score!" : "Pass! " + (mates.length - popcount(n.got)) + " to go.", "good");
+      else msg("");
+      save(); render(false);
+    }, ms);
+    render(false, true);
+  }
+  function popcount(x) { var n = 0; while (x) { n += x & 1; x >>= 1; } return n; }
+  function undo() {
+    if (S.status !== "playing" || busy || !S.hist.length) return;
+    S.hist.pop(); clearHint(); msg(""); save(); render(true);
+  }
+  function restart() {
+    if (S.status !== "playing" || busy || !S.hist.length) return;
+    S.hist = []; clearHint(); msg(""); save(); render(true);
+  }
+  var hintDir = null;
+  function clearHint() { hintDir = null; document.querySelectorAll(".pad button").forEach(function (b) { b.classList.remove("flash"); }); }
+  function hint() {
+    if (S.status !== "playing" || busy) return;
+    var st = cur();
+    if (st.res === "sink") { msg("Undo first: the puck is under the ice.", "bad"); return; }
+    var d = solveFrom(st);
+    start0();
+    S.hints++; S.elapsed += HINT_MS;
+    if (!d) { msg("No way to score from here. Undo or restart. (+10s)", "bad"); save(); render(false); return; }
+    hintDir = d;
+    msg("Hint: shoot " + WORD[d] + " " + ARROW[d] + " (+10s)", "good");
+    save(); render(false);
+  }
+  function finish() {
+    S.status = "solved";
+    if (!S.counted) {
+      S.counted = true; report("solved");
+      var st = store(KEY + ":stats") || { played: 0, solved: 0, streak: 0, best: 0, lastId: null, fastest: null };
+      st.played++; st.solved++;
+      st.streak = st.lastId === P.id - 1 ? st.streak + 1 : 1; st.best = Math.max(st.best, st.streak);
+      st.lastId = P.id; store(KEY + ":stats", st);
+    }
+    msg(""); save(); render(false);
+  }
+  function fmt(ms) { var t = Math.floor(ms / 1000), m = Math.floor(t / 60), s = t % 60; return m + ":" + (s < 10 ? "0" : "") + s; }
+  function moveCount() { return S.hist.length; }
+  function shareText() {
+    var arrows = S.hist.map(function (h) { return ARROW[h.d]; }).join("");
+    return "Assist #" + P.id + " 🏒 " + fmt(S.elapsed) + (S.hints ? " (" + S.hints + (S.hints === 1 ? " hint" : " hints") + ")" : "") + "\n" + moveCount() + " shots, best possible " + P.moves + "\niogames.us/assist";
+  }
+  function msg(t, cls) { var m = $("msg"); m.textContent = t || ""; m.className = "msg" + (cls ? " " + cls : ""); }
+
+  function render(jump, moving) {
+    var st = cur(), playing = S.status === "playing";
+    var sq = $("rink").querySelectorAll(".sq");
+    for (var k = 0; k < sq.length; k++) {
+      var el = sq[k], cls = "sq", html = "", label;
+      var ti = thin.indexOf(k), mi = mates.indexOf(k);
+      if (ti >= 0) {
+        var cracked = st.cracked & (1 << ti);
+        cls += st.res === "sink" && st.pos === k ? " water" : cracked ? " cracked" : " thin";
+      }
+      if (cones[k]) { html = ICON.cone; label = "cone"; }
+      else if (k === net) { html = allGot(st.got) || S.status === "solved" ? ICON.netOpen : ICON.netShut; label = allGot(st.got) ? "net, open" : "net, closed"; }
+      else if (mi >= 0) { html = ICON.mate; if (st.got & (1 << mi)) cls += " got"; label = st.got & (1 << mi) ? "teammate, passed" : "teammate"; }
+      else label = ti >= 0 ? (st.cracked & (1 << ti) ? "cracked ice" : "thin ice") : "ice";
+      el.className = cls; el.innerHTML = html;
+      el.setAttribute("aria-label", "Row " + (Math.floor(k / W) + 1) + ", column " + (k % W + 1) + ": " + label + (k === st.pos ? ", puck here" : ""));
+    }
+    if (!moving) placePuck(st.pos, 0);
+    var p = $("puck"); p.classList.toggle("sunk", st.res === "sink"); p.classList.toggle("scored", S.status === "solved");
+    var m = $("mates"); m.innerHTML = "";
+    for (var i = 0; i < mates.length; i++) { var s = document.createElement("span"); if (st.got & (1 << i)) s.className = "on"; m.appendChild(s); }
+    m.setAttribute("aria-label", popcount(st.got) + " of " + mates.length + " passes");
+    $("moves").innerHTML = "Shots <b>" + moveCount() + "</b>" + (S.hints ? " · Hints <b>" + S.hints + "</b>" : "");
+    document.querySelectorAll(".pad button").forEach(function (b) { b.classList.toggle("flash", b.dataset.d === hintDir); });
+    $("undo").disabled = !playing || !S.hist.length;
+    $("restart").disabled = !playing || !S.hist.length;
+    $("clock").textContent = fmt(S.elapsed);
+    $("play").hidden = !playing; $("result").hidden = playing;
+    if (!playing) {
+      $("rline").textContent = "Scored in " + fmt(S.elapsed) + (S.hints ? ", including " + S.hints * 10 + " seconds for " + S.hints + (S.hints === 1 ? " hint" : " hints") : "") + ". " + moveCount() + " shots; the fewest possible is " + P.moves + ".";
+      var st2 = store(KEY + ":stats") || { played: 0, solved: 0, streak: 0, best: 0 };
+      $("stats").innerHTML = '<div><b>' + st2.played + '</b><span>Played</span></div><div><b>' + fmt(S.elapsed) + '</b><span>Time</span></div><div><b>' + st2.streak + '</b><span>Streak</span></div><div><b>' + st2.best + '</b><span>Best</span></div>';
+      $("sharePre").textContent = shareText();
+    }
+  }
+
+  /* swipes on the rink */
+  var sw = null;
+  $("rink").addEventListener("pointerdown", function (e) { sw = { x: e.clientX, y: e.clientY }; try { $("rink").setPointerCapture(e.pointerId); } catch (err) {} e.preventDefault(); });
+  $("rink").addEventListener("pointerup", function (e) {
+    if (!sw) return;
+    var dx = e.clientX - sw.x, dy = e.clientY - sw.y; sw = null;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+    push(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "R" : "L") : (dy > 0 ? "D" : "U"));
+  });
+  $("rink").addEventListener("pointercancel", function () { sw = null; });
+  document.querySelectorAll(".pad button").forEach(function (b) { b.addEventListener("click", function () { push(b.dataset.d); }); });
+  document.addEventListener("keydown", function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey || !S) return;
+    var m = { ArrowUp: "U", ArrowDown: "D", ArrowLeft: "L", ArrowRight: "R", w: "U", s: "D", a: "L", d: "R" };
+    if (m[e.key]) { push(m[e.key]); e.preventDefault(); }
+    else if (e.key === "z" || e.key === "Backspace") { undo(); e.preventDefault(); }
+  });
+
+  function tick() {
+    if (S && S.started && S.status === "playing" && document.visibilityState === "visible") {
+      var now = Date.now(); if (last) S.elapsed += now - last; last = now;
+      $("clock").textContent = fmt(S.elapsed);
+      if ((S.elapsed / 1000 | 0) % 2 === 0) save();
+    } else last = Date.now();
+  }
+  document.addEventListener("visibilitychange", function () { last = Date.now(); if (S) save(); });
+  window.addEventListener("resize", function () { if (P) { build(); render(true); } });
+  $("undo").addEventListener("click", undo);
+  $("restart").addEventListener("click", restart);
+  $("hint").addEventListener("click", hint);
+  $("prev").addEventListener("click", function () { if (idx > 0) load(idx - 1); });
+  $("next").addEventListener("click", function () { if (idx < PUZZLES.length - 1) load(idx + 1); });
+  $("again").addEventListener("click", function () { S = fresh(); save(); load(idx); });
+  $("share").addEventListener("click", function () {
+    var t = shareText(), b = $("share");
+    function done(ok) { b.textContent = ok ? "Copied" : "Select the text above to copy"; setTimeout(function () { b.textContent = "Copy result"; }, 2000); }
+    function fallback() { var r = document.createRange(); r.selectNodeContents($("sharePre")); var s = getSelection(); s.removeAllRanges(); s.addRange(r); done(false); }
+    try { navigator.clipboard.writeText(t).then(function () { done(true); }, fallback); } catch (e) { fallback(); }
+  });
+  if (!store(KEY + ":seen")) { $("how").open = true; store(KEY + ":seen", 1); }
+  function indexOf(id) { for (var i = 0; i < PUZZLES.length; i++) if (PUZZLES[i].id === id) return i; return -1; }
+  if (LIVE) {
+    $("prev").hidden = true; $("next").hidden = true;
+    var known = store(KEY + ":current") || 1;
+    load(Math.max(0, indexOf(known)));
+    if (API) {
+      fetch(API).then(function (r) { return r.json(); }).then(function (d) {
+        var c = d && d[GAME] && d[GAME].current;
+        if (c && indexOf(c) >= 0) { store(KEY + ":current", c); if (c !== P.id) load(indexOf(c)); }
+      }).catch(function () {});
+    }
+  } else {
+    var lastId = store(KEY + ":last"), s0 = 0;
+    PUZZLES.forEach(function (p, i) { if (p.id === lastId) s0 = i; });
+    load(s0);
+  }
+  setInterval(tick, 250);
+})();
+</script>
+<script>
+/* "How to play" stays out of the way: it opens only for a brand new player, closes as soon as they
+   start playing, and remembers whether the player last left it open or closed. */
+(function () {
+  var KEY = "iogames-as", how = document.getElementById("how");
+  if (!how) return;
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  var pref = get(KEY + ":how"), played = !!get(KEY + ":stats");
+  if (pref === "open") how.open = true;
+  else if (pref === "closed" || played) how.open = false;
+  var auto = true;
+  how.addEventListener("toggle", function () { if (auto) return; set(KEY + ":how", how.open ? "open" : "closed"); });
+  setTimeout(function () { auto = false; }, 0);
+  document.addEventListener("pointerdown", function first(e) {
+    if (how.contains(e.target)) return;
+    var a = e.target.closest && e.target.closest("a");
+    if (a) return;
+    document.removeEventListener("pointerdown", first, true);
+    if (how.open && pref !== "open") { auto = true; how.open = false; set(KEY + ":how", "closed"); setTimeout(function () { auto = false; }, 0); }
+  }, true);
+})();
+
+/* IO Games: shown under every finished daily puzzle.
+   Adds "how you stack up" (percentile against today's players) and links to the other daily puzzles.
+   Reads the game's own saved progress from this device; asks the play counter for everyone else's results. */
+(function () {
+  "use strict";
+  var API = "https://script.google.com/macros/s/AKfycbzxlJIAAwQbGZ2rSdf8uBiRgskIYVQDvIWddeXoB1oAFMRCLFsgr0P7StOB6naYKIwz/exec", CUR = "assist";
+  var GAMES = [{"id": "wordtangle", "name": "WordTangle", "key": "iogames-wt"}, {"id": "pemdash", "name": "Pemdash", "key": "iogames-pz"}, {"id": "meld", "name": "Rummy Run", "key": "iogames-md"}, {"id": "crazypath", "name": "Crazy Path", "key": "iogames-cp"}, {"id": "pokerrows", "name": "Poker Rows", "key": "iogames-pr"}, {"id": "nextinline", "name": "Next in Line", "key": "iogames-nl"}, {"id": "scales", "name": "Scales", "key": "iogames-sc"}, {"id": "assist", "name": "Assist", "key": "iogames-as"}];
+  function get(k) { try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+  function fmt(s) { var m = Math.floor(s / 60), x = s % 60; return m + ":" + (x < 10 ? "0" : "") + x; }
+  var me = GAMES.filter(function (g) { return g.id === CUR; })[0];
+  var result = document.getElementById("result");
+  if (!me || !result) return;
+
+  function scoreOf(id, S) {
+    if (id === "wordtangle" || id === "pemdash" || id === "pokerrows") return (S.checks || 0) + (S.hintCount || 0);
+    if (id === "meld") return (S.breaks || 0) + (S.hints || 0);
+    if (id === "crazypath") return (S.backs || 0) + (S.hints || 0);
+    if (id === "assist") return 0; /* ranked on time alone; hints are already added to the time */
+    return (S.checks || 0) + (S.hints || 0);
+  }
+  function today(g) {
+    var cur = get(g.key + ":current") || get(g.key + ":last") || 1;
+    return { id: cur, S: get(g.key + ":p:" + cur) };
+  }
+
+  var box = document.createElement("div");
+  box.className = "after";
+  box.innerHTML =
+    '<style>' +
+    '.after{display:grid;gap:12px}' +
+    '.after .rank{padding:12px 14px;background:var(--bg);border:2px solid var(--edge);display:grid;gap:8px}' +
+    '.after .rank b{color:var(--gold)}' +
+    '.after .rank .bar{height:10px;background:var(--panel);border:2px solid var(--edge);position:relative}' +
+    '.after .rank .bar i{position:absolute;inset:0 auto 0 0;background:var(--teal)}' +
+    '.after .rank .note{font:.75rem/1.4 var(--mono);color:var(--muted)}' +
+    '.after .more-h{font:700 .75rem/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--teal);margin:0}' +
+    '.after .more{list-style:none;margin:0;padding:0;display:grid;gap:8px}' +
+    '.after .more a{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;padding:8px 14px;background:var(--bg);border:2px solid var(--edge);color:var(--ink);text-decoration:none;font:700 .9375rem/1.2 var(--mono)}' +
+    '.after .more a:hover{border-color:var(--teal)}' +
+    '.after .more .st{font:.75rem/1.2 var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em;white-space:nowrap}' +
+    '.after .more .st.done{color:var(--teal)}' +
+    '.after .home-l{font:700 .8125rem/1.3 var(--mono);color:var(--gold);text-underline-offset:3px}' +
+    '</style>' +
+    '<div class="rank" aria-live="polite"><span class="txt">Checking how everyone else did&hellip;</span></div>' +
+    '<p class="more-h">More daily puzzles</p><ul class="more"></ul>' +
+    '<a class="home-l" href="/#daily">&lsaquo; All puzzles at iogames.us</a>';
+  var share = document.getElementById("sharePre");
+  result.insertBefore(box, share);
+
+  function fillMore() {
+    var ul = box.querySelector(".more");
+    ul.innerHTML = "";
+    GAMES.forEach(function (g) {
+      if (g.id === CUR) return;
+      var t = today(g), st = t.S && t.S.status, done = st === "solved" || st === "failed";
+      var li = document.createElement("li");
+      li.innerHTML = '<a href="/' + g.id + '/"><span></span><span class="st' + (done ? " done" : "") + '">' + (done ? "Done today" : "Play") + "</span></a>";
+      li.querySelector("span").textContent = g.name;
+      ul.appendChild(li);
+    });
+  }
+
+  var asked = null;
+  function fillRank() {
+    var t = today(me), S = t.S;
+    if (!S || (S.status !== "solved" && S.status !== "failed")) return;
+    if (asked === t.id) return;
+    asked = t.id;
+    var txt = box.querySelector(".rank");
+    var mine = [S.status === "solved" ? scoreOf(CUR, S) : -1, Math.round((S.elapsed || 0) / 1000)];
+    if (!API) { txt.hidden = true; return; }
+    /* wait a moment so this device's own result has reached the counter */
+    setTimeout(function () {
+      fetch(API + "?game=" + encodeURIComponent(CUR) + "&puzzle=" + t.id).then(function (r) { return r.json(); }).then(function (d) {
+        var dist = d && d.results && d.results.dist;
+        if (!dist) { txt.hidden = true; return; }
+        /* lower score is better, then faster time; a puzzle you ran out of checks on ranks below every solve */
+        function worse(a, b) {
+          if (a[0] < 0 && b[0] >= 0) return true;
+          if (a[0] >= 0 && b[0] < 0) return false;
+          if (a[0] !== b[0]) return a[0] > b[0];
+          return a[1] > b[1];
+        }
+        var others = dist.slice(), own = -1;
+        for (var i = 0; i < others.length; i++) if (others[i][0] === mine[0] && Math.abs(others[i][1] - mine[1]) <= 1) { own = i; break; }
+        if (own >= 0) others.splice(own, 1);
+        var n = others.length;
+        if (!n) {
+          txt.innerHTML = "<span>You're the first to finish today's puzzle. Check back later to see how you stack up.</span>";
+          return;
+        }
+        var beat = others.filter(function (o) { return worse(o, mine); }).length;
+        var pct = Math.round(100 * beat / n);
+        var line = mine[0] < 0
+          ? "Tough one. " + (n === 1 ? "1 other player" : n + " other players") + " have finished today's puzzle."
+          : "You did better than <b>" + pct + "%</b> of today's players.";
+        txt.innerHTML = '<span class="txt">' + line + '</span>' +
+          (mine[0] >= 0 ? '<div class="bar" role="img" aria-label="' + pct + ' percent"><i style="width:' + pct + '%"></i></div>' : "") +
+          '<span class="note">Compared with ' + (n === 1 ? "1 other player" : n + " other players") + " on puzzle #" + t.id + ". Fewer strokes wins, then the faster time" + (mine[0] >= 0 ? " (yours: " + fmt(mine[1]) + ")" : "") + ".</span>";
+      }).catch(function () { txt.hidden = true; });
+    }, 1500);
+  }
+
+  function update() { if (!result.hidden) { fillMore(); fillRank(); } }
+  new MutationObserver(update).observe(result, { attributes: true, attributeFilter: ["hidden"] });
+  update();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Next in Line</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Next in Line: a daily pattern puzzle from IO Games. Work out how the shapes change, then draw what comes next.">
+<meta name="theme-color" content="#14111f">
+
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'><rect width='8' height='8' fill='%2314111f'/><rect x='3.5' y='0.5' width='1' height='1' fill='%23f2c14e'/><rect x='2.5' y='1.5' width='3' height='1' fill='%23f2c14e'/><rect x='1.5' y='2.5' width='5' height='1' fill='%23f2c14e'/><rect x='0.5' y='3.5' width='7' height='1' fill='%23f2c14e'/><rect x='1.5' y='4.5' width='5' height='1' fill='%23f2c14e'/><rect x='2.5' y='5.5' width='3' height='1' fill='%23f2c14e'/><rect x='3.5' y='6.5' width='1' height='1' fill='%23f2c14e'/></svg>">
+<style>
+/* Layout: one phone-width column. Header, the three given frames in a row, the drawing grid for frame four, the color palette, actions, rules. */
+:root {
+  --bg: #14111f;
+  --panel: #1d1930;
+  --cell: #262040;
+  --edge: #3a3352;
+  --ink: #ece6d6;
+  --muted: #a59fb8;
+  --gold: #f2c14e;
+  --ember: #e8604c;
+  --teal: #5fbfb2;
+  --shadow: #0a0812;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+svg { display: block; }
+.title { image-rendering: pixelated; height: 20px; width: auto; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+.wrap { max-width: 520px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px 32px; display: grid; gap: 16px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.top a.home { font: 600 .75rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); text-decoration: none; }
+.meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; font: .8125rem/1.3 var(--mono); color: var(--muted); }
+.meta .clock { color: var(--ink); font-variant-numeric: tabular-nums; font-size: .9375rem; }
+.proto { display: flex; align-items: center; gap: 8px; }
+.proto button { min-width: 36px; min-height: 32px; background: var(--panel); border: 2px solid var(--edge); color: var(--ink); cursor: pointer; }
+.proto button:disabled { opacity: .35; cursor: default; }
+details.how { background: var(--panel); border: 2px solid var(--edge); padding: 10px 14px; }
+details.how summary { cursor: pointer; font: 600 .8125rem/1.4 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
+details.how ul { margin: 10px 0 2px; padding-left: 18px; display: grid; gap: 6px; font-size: .9375rem; }
+
+.mini i.c1 { background: var(--gold); } .mini i.c2 { background: var(--ember); } .mini i.c3 { background: var(--teal); }
+.sw.c1 { background: var(--gold); } .sw.c2 { background: var(--ember); } .sw.c3 { background: var(--teal); }
+
+/* the three given frames */
+.seq { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 6px; background: var(--panel); border: 3px solid var(--edge); box-shadow: 6px 6px 0 var(--shadow); padding: 12px 10px; }
+.fr { display: grid; gap: 4px; justify-items: center; min-width: 0; }
+.fr .k { font: 700 .6875rem/1 var(--mono); letter-spacing: .1em; color: var(--muted); }
+.mini { display: grid; gap: 2px; width: 100%; max-width: 110px; aspect-ratio: 1; background: var(--shadow); border: 2px solid var(--edge); padding: 2px; }
+.mini i { background: var(--cell); }
+.seq .ar { font: 700 1rem/1 var(--mono); color: var(--teal); }
+
+/* the drawing grid */
+.draw-wrap { display: grid; gap: 6px; justify-items: center; }
+.draw-wrap .k { font: 700 .75rem/1.3 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--teal); }
+.draw { display: grid; gap: 3px; width: min(100%, 300px); aspect-ratio: 1; background: var(--shadow); border: 3px solid var(--edge); padding: 3px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.draw button { border: 0; padding: 0; background: var(--cell); cursor: pointer; }
+.draw button.c1 { background: var(--gold); } .draw button.c2 { background: var(--ember); } .draw button.c3 { background: var(--teal); }
+.draw button.lock { box-shadow: inset 0 0 0 3px rgba(10,8,18,.55); cursor: default; }
+.draw.won { border-color: var(--teal); }
+
+.palette { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.sw { width: 52px; height: 52px; border: 3px solid var(--shadow); box-shadow: 3px 3px 0 var(--shadow); cursor: pointer; display: grid; place-items: center; font: 700 .6875rem/1 var(--mono); color: var(--shadow); }
+.sw[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 2px; }
+.sw.erase { background: var(--cell); color: var(--muted); border-color: var(--edge); }
+
+.actions { display: flex; gap: 12px; align-items: center; }
+.go {
+  flex: 1; min-height: 48px;
+  font: 700 .9375rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase;
+  color: var(--shadow); background: var(--gold); border: 3px solid var(--shadow);
+  box-shadow: inset -3px -3px 0 rgba(0,0,0,.25), inset 3px 3px 0 rgba(255,255,255,.35), 4px 4px 0 var(--shadow);
+  cursor: pointer;
+}
+.go:disabled { background: var(--edge); color: var(--muted); cursor: default; box-shadow: 4px 4px 0 var(--shadow); }
+.go.alt { background: var(--ink); }
+.btn-s { min-height: 44px; padding: 6px 12px; background: var(--cell); border: 2px solid var(--edge); color: var(--gold); font: 700 .75rem/1.2 var(--mono); letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+.btn-s:disabled { color: var(--muted); opacity: .5; cursor: default; }
+.strokes { font: .8125rem/1.4 var(--mono); color: var(--muted); }
+.strokes b { color: var(--ink); }
+.msg { min-height: 1.4em; margin: -4px 0 0; font: .875rem/1.4 var(--mono); color: var(--muted); }
+.msg.bad { color: var(--ember); }
+.result { background: var(--panel); border: 3px solid var(--edge); box-shadow: 6px 6px 0 var(--shadow); padding: 18px 16px; display: grid; gap: 12px; }
+.result h2 { margin: 0; font: 700 1.125rem/1.3 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--gold); }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
+.stats b { display: block; font: 700 1.375rem/1.2 var(--mono); font-variant-numeric: tabular-nums; }
+.stats span { font: .6875rem/1.3 var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.share-pre { margin: 0; padding: 10px; background: var(--bg); border: 2px solid var(--edge); font: .875rem/1.35 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.row2 { display: flex; flex-wrap: wrap; gap: 10px; }
+.row2 .go { flex: 1 1 140px; }
+footer { font: .75rem/1.5 var(--mono); color: var(--muted); text-align: center; }
+footer a { color: var(--gold); text-underline-offset: 3px; }
+#again { display: none !important; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <h1 style="margin:0"><svg class="title" viewBox="0 0 72 8" role="img" aria-label="Next in Line" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="1" height="1" fill="#7a4a1c"/><rect x="5" y="1" width="1" height="1" fill="#7a4a1c"/><rect x="1" y="2" width="2" height="1" fill="#7a4a1c"/><rect x="5" y="2" width="1" height="1" fill="#7a4a1c"/><rect x="1" y="3" width="1" height="1" fill="#7a4a1c"/><rect x="3" y="3" width="1" height="1" fill="#7a4a1c"/><rect x="5" y="3" width="1" height="1" fill="#7a4a1c"/><rect x="1" y="4" width="1" height="1" fill="#7a4a1c"/><rect x="4" y="4" width="2" height="1" fill="#7a4a1c"/><rect x="1" y="5" width="1" height="1" fill="#7a4a1c"/><rect x="5" y="5" width="1" height="1" fill="#7a4a1c"/><rect x="1" y="6" width="1" height="1" fill="#7a4a1c"/><rect x="5" y="6" width="1" height="1" fill="#7a4a1c"/><rect x="1" y="7" width="1" height="1" fill="#7a4a1c"/><rect x="5" y="7" width="1" height="1" fill="#7a4a1c"/><rect x="7" y="1" width="5" height="1" fill="#7a4a1c"/><rect x="7" y="2" width="1" height="1" fill="#7a4a1c"/><rect x="7" y="3" width="1" height="1" fill="#7a4a1c"/><rect x="7" y="4" width="4" height="1" fill="#7a4a1c"/><rect x="7" y="5" width="1" height="1" fill="#7a4a1c"/><rect x="7" y="6" width="1" height="1" fill="#7a4a1c"/><rect x="7" y="7" width="5" height="1" fill="#7a4a1c"/><rect x="13" y="1" width="1" height="1" fill="#7a4a1c"/><rect x="17" y="1" width="1" height="1" fill="#7a4a1c"/><rect x="13" y="2" width="1" height="1" fill="#7a4a1c"/><rect x="17" y="2" width="1" height="1" fill="#7a4a1c"/><rect x="14" y="3" width="1" height="1" fill="#7a4a1c"/><rect x="16" y="3" width="1" height="1" fill="#7a4a1c"/><rect x="15" y="4" width="1" height="1" fill="#7a4a1c"/><rect x="14" y="5" width="1" height="1" fill="#7a4a1c"/><rect x="16" y="5" width="1" height="1" fill="#7a4a1c"/><rect x="13" y="6" width="1" height="1" fill="#7a4a1c"/><rect x="17" y="6" width="1" height="1" fill="#7a4a1c"/><rect x="13" y="7" width="1" height="1" fill="#7a4a1c"/><rect x="17" y="7" width="1" height="1" fill="#7a4a1c"/><rect x="19" y="1" width="5" height="1" fill="#7a4a1c"/><rect x="21" y="2" width="1" height="1" fill="#7a4a1c"/><rect x="21" y="3" width="1" height="1" fill="#7a4a1c"/><rect x="21" y="4" width="1" height="1" fill="#7a4a1c"/><rect x="21" y="5" width="1" height="1" fill="#7a4a1c"/><rect x="21" y="6" width="1" height="1" fill="#7a4a1c"/><rect x="21" y="7" width="1" height="1" fill="#7a4a1c"/><rect x="31" y="1" width="5" height="1" fill="#7a4a1c"/><rect x="33" y="2" width="1" height="1" fill="#7a4a1c"/><rect x="33" y="3" width="1" height="1" fill="#7a4a1c"/><rect x="33" y="4" width="1" height="1" fill="#7a4a1c"/><rect x="33" y="5" width="1" height="1" fill="#7a4a1c"/><rect x="33" y="6" width="1" height="1" fill="#7a4a1c"/><rect x="31" y="7" width="5" height="1" fill="#7a4a1c"/><rect x="37" y="1" width="1" height="1" fill="#7a4a1c"/><rect x="41" y="1" width="1" height="1" fill="#7a4a1c"/><rect x="37" y="2" width="2" height="1" fill="#7a4a1c"/><rect x="41" y="2" width="1" height="1" fill="#7a4a1c"/><rect x="37" y="3" width="1" height="1" fill="#7a4a1c"/><rect x="39" y="3" width="1" height="1" fill="#7a4a1c"/><rect x="41" y="3" width="1" height="1" fill="#7a4a1c"/><rect x="37" y="4" width="1" height="1" fill="#7a4a1c"/><rect x="40" y="4" width="2" height="1" fill="#7a4a1c"/><rect x="37" y="5" width="1" height="1" fill="#7a4a1c"/><rect x="41" y="5" width="1" height="1" fill="#7a4a1c"/><rect x="37" y="6" width="1" height="1" fill="#7a4a1c"/><rect x="41" y="6" width="1" height="1" fill="#7a4a1c"/><rect x="37" y="7" width="1" height="1" fill="#7a4a1c"/><rect x="41" y="7" width="1" height="1" fill="#7a4a1c"/><rect x="49" y="1" width="1" height="1" fill="#7a4a1c"/><rect x="49" y="2" width="1" height="1" fill="#7a4a1c"/><rect x="49" y="3" width="1" height="1" fill="#7a4a1c"/><rect x="49" y="4" width="1" height="1" fill="#7a4a1c"/><rect x="49" y="5" width="1" height="1" fill="#7a4a1c"/><rect x="49" y="6" width="1" height="1" fill="#7a4a1c"/><rect x="49" y="7" width="5" height="1" fill="#7a4a1c"/><rect x="55" y="1" width="5" height="1" fill="#7a4a1c"/><rect x="57" y="2" width="1" height="1" fill="#7a4a1c"/><rect x="57" y="3" width="1" height="1" fill="#7a4a1c"/><rect x="57" y="4" width="1" height="1" fill="#7a4a1c"/><rect x="57" y="5" width="1" height="1" fill="#7a4a1c"/><rect x="57" y="6" width="1" height="1" fill="#7a4a1c"/><rect x="55" y="7" width="5" height="1" fill="#7a4a1c"/><rect x="61" y="1" width="1" height="1" fill="#7a4a1c"/><rect x="65" y="1" width="1" height="1" fill="#7a4a1c"/><rect x="61" y="2" width="2" height="1" fill="#7a4a1c"/><rect x="65" y="2" width="1" height="1" fill="#7a4a1c"/><rect x="61" y="3" width="1" height="1" fill="#7a4a1c"/><rect x="63" y="3" width="1" height="1" fill="#7a4a1c"/><rect x="65" y="3" width="1" height="1" fill="#7a4a1c"/><rect x="61" y="4" width="1" height="1" fill="#7a4a1c"/><rect x="64" y="4" width="2" height="1" fill="#7a4a1c"/><rect x="61" y="5" width="1" height="1" fill="#7a4a1c"/><rect x="65" y="5" width="1" height="1" fill="#7a4a1c"/><rect x="61" y="6" width="1" height="1" fill="#7a4a1c"/><rect x="65" y="6" width="1" height="1" fill="#7a4a1c"/><rect x="61" y="7" width="1" height="1" fill="#7a4a1c"/><rect x="65" y="7" width="1" height="1" fill="#7a4a1c"/><rect x="67" y="1" width="5" height="1" fill="#7a4a1c"/><rect x="67" y="2" width="1" height="1" fill="#7a4a1c"/><rect x="67" y="3" width="1" height="1" fill="#7a4a1c"/><rect x="67" y="4" width="4" height="1" fill="#7a4a1c"/><rect x="67" y="5" width="1" height="1" fill="#7a4a1c"/><rect x="67" y="6" width="1" height="1" fill="#7a4a1c"/><rect x="67" y="7" width="5" height="1" fill="#7a4a1c"/><rect x="0" y="0" width="1" height="1" fill="#f2c14e"/><rect x="4" y="0" width="1" height="1" fill="#f2c14e"/><rect x="0" y="1" width="2" height="1" fill="#f2c14e"/><rect x="4" y="1" width="1" height="1" fill="#f2c14e"/><rect x="0" y="2" width="1" height="1" fill="#f2c14e"/><rect x="2" y="2" width="1" height="1" fill="#f2c14e"/><rect x="4" y="2" width="1" height="1" fill="#f2c14e"/><rect x="0" y="3" width="1" height="1" fill="#f2c14e"/><rect x="3" y="3" width="2" height="1" fill="#f2c14e"/><rect x="0" y="4" width="1" height="1" fill="#f2c14e"/><rect x="4" y="4" width="1" height="1" fill="#f2c14e"/><rect x="0" y="5" width="1" height="1" fill="#f2c14e"/><rect x="4" y="5" width="1" height="1" fill="#f2c14e"/><rect x="0" y="6" width="1" height="1" fill="#f2c14e"/><rect x="4" y="6" width="1" height="1" fill="#f2c14e"/><rect x="6" y="0" width="5" height="1" fill="#f2c14e"/><rect x="6" y="1" width="1" height="1" fill="#f2c14e"/><rect x="6" y="2" width="1" height="1" fill="#f2c14e"/><rect x="6" y="3" width="4" height="1" fill="#f2c14e"/><rect x="6" y="4" width="1" height="1" fill="#f2c14e"/><rect x="6" y="5" width="1" height="1" fill="#f2c14e"/><rect x="6" y="6" width="5" height="1" fill="#f2c14e"/><rect x="12" y="0" width="1" height="1" fill="#f2c14e"/><rect x="16" y="0" width="1" height="1" fill="#f2c14e"/><rect x="12" y="1" width="1" height="1" fill="#f2c14e"/><rect x="16" y="1" width="1" height="1" fill="#f2c14e"/><rect x="13" y="2" width="1" height="1" fill="#f2c14e"/><rect x="15" y="2" width="1" height="1" fill="#f2c14e"/><rect x="14" y="3" width="1" height="1" fill="#f2c14e"/><rect x="13" y="4" width="1" height="1" fill="#f2c14e"/><rect x="15" y="4" width="1" height="1" fill="#f2c14e"/><rect x="12" y="5" width="1" height="1" fill="#f2c14e"/><rect x="16" y="5" width="1" height="1" fill="#f2c14e"/><rect x="12" y="6" width="1" height="1" fill="#f2c14e"/><rect x="16" y="6" width="1" height="1" fill="#f2c14e"/><rect x="18" y="0" width="5" height="1" fill="#f2c14e"/><rect x="20" y="1" width="1" height="1" fill="#f2c14e"/><rect x="20" y="2" width="1" height="1" fill="#f2c14e"/><rect x="20" y="3" width="1" height="1" fill="#f2c14e"/><rect x="20" y="4" width="1" height="1" fill="#f2c14e"/><rect x="20" y="5" width="1" height="1" fill="#f2c14e"/><rect x="20" y="6" width="1" height="1" fill="#f2c14e"/><rect x="30" y="0" width="5" height="1" fill="#f2c14e"/><rect x="32" y="1" width="1" height="1" fill="#f2c14e"/><rect x="32" y="2" width="1" height="1" fill="#f2c14e"/><rect x="32" y="3" width="1" height="1" fill="#f2c14e"/><rect x="32" y="4" width="1" height="1" fill="#f2c14e"/><rect x="32" y="5" width="1" height="1" fill="#f2c14e"/><rect x="30" y="6" width="5" height="1" fill="#f2c14e"/><rect x="36" y="0" width="1" height="1" fill="#f2c14e"/><rect x="40" y="0" width="1" height="1" fill="#f2c14e"/><rect x="36" y="1" width="2" height="1" fill="#f2c14e"/><rect x="40" y="1" width="1" height="1" fill="#f2c14e"/><rect x="36" y="2" width="1" height="1" fill="#f2c14e"/><rect x="38" y="2" width="1" height="1" fill="#f2c14e"/><rect x="40" y="2" width="1" height="1" fill="#f2c14e"/><rect x="36" y="3" width="1" height="1" fill="#f2c14e"/><rect x="39" y="3" width="2" height="1" fill="#f2c14e"/><rect x="36" y="4" width="1" height="1" fill="#f2c14e"/><rect x="40" y="4" width="1" height="1" fill="#f2c14e"/><rect x="36" y="5" width="1" height="1" fill="#f2c14e"/><rect x="40" y="5" width="1" height="1" fill="#f2c14e"/><rect x="36" y="6" width="1" height="1" fill="#f2c14e"/><rect x="40" y="6" width="1" height="1" fill="#f2c14e"/><rect x="48" y="0" width="1" height="1" fill="#f2c14e"/><rect x="48" y="1" width="1" height="1" fill="#f2c14e"/><rect x="48" y="2" width="1" height="1" fill="#f2c14e"/><rect x="48" y="3" width="1" height="1" fill="#f2c14e"/><rect x="48" y="4" width="1" height="1" fill="#f2c14e"/><rect x="48" y="5" width="1" height="1" fill="#f2c14e"/><rect x="48" y="6" width="5" height="1" fill="#f2c14e"/><rect x="54" y="0" width="5" height="1" fill="#f2c14e"/><rect x="56" y="1" width="1" height="1" fill="#f2c14e"/><rect x="56" y="2" width="1" height="1" fill="#f2c14e"/><rect x="56" y="3" width="1" height="1" fill="#f2c14e"/><rect x="56" y="4" width="1" height="1" fill="#f2c14e"/><rect x="56" y="5" width="1" height="1" fill="#f2c14e"/><rect x="54" y="6" width="5" height="1" fill="#f2c14e"/><rect x="60" y="0" width="1" height="1" fill="#f2c14e"/><rect x="64" y="0" width="1" height="1" fill="#f2c14e"/><rect x="60" y="1" width="2" height="1" fill="#f2c14e"/><rect x="64" y="1" width="1" height="1" fill="#f2c14e"/><rect x="60" y="2" width="1" height="1" fill="#f2c14e"/><rect x="62" y="2" width="1" height="1" fill="#f2c14e"/><rect x="64" y="2" width="1" height="1" fill="#f2c14e"/><rect x="60" y="3" width="1" height="1" fill="#f2c14e"/><rect x="63" y="3" width="2" height="1" fill="#f2c14e"/><rect x="60" y="4" width="1" height="1" fill="#f2c14e"/><rect x="64" y="4" width="1" height="1" fill="#f2c14e"/><rect x="60" y="5" width="1" height="1" fill="#f2c14e"/><rect x="64" y="5" width="1" height="1" fill="#f2c14e"/><rect x="60" y="6" width="1" height="1" fill="#f2c14e"/><rect x="64" y="6" width="1" height="1" fill="#f2c14e"/><rect x="66" y="0" width="5" height="1" fill="#f2c14e"/><rect x="66" y="1" width="1" height="1" fill="#f2c14e"/><rect x="66" y="2" width="1" height="1" fill="#f2c14e"/><rect x="66" y="3" width="4" height="1" fill="#f2c14e"/><rect x="66" y="4" width="1" height="1" fill="#f2c14e"/><rect x="66" y="5" width="1" height="1" fill="#f2c14e"/><rect x="66" y="6" width="5" height="1" fill="#f2c14e"/></svg></h1>
+    <a class="home" href="/#daily">&lsaquo; All puzzles</a>
+  </header>
+
+  <div class="meta">
+    <div class="proto" id="proto" aria-label="Puzzle picker">
+      <button id="prev" type="button" aria-label="Previous puzzle">&lsaquo;</button>
+      <span id="pnum">#1</span>
+      <button id="next" type="button" aria-label="Next puzzle">&rsaquo;</button>
+    </div>
+    <span id="shape"></span>
+    <span class="clock" id="clock" aria-label="Time">0:00</span>
+  </div>
+
+  <details class="how" id="how">
+    <summary>How to play</summary>
+    <ul>
+      <li>Frames 1, 2 and 3 show shapes changing step by step. Draw frame 4.</li>
+      <li>Each shape follows its own rule, the same every step. It can <b>slide</b> one square (any direction, diagonals too), <b>turn</b> a quarter or half turn, or <b>flip</b>. Its color can also <b>step</b> through gold, red and teal.</li>
+      <li>Pick a color, then tap or drag across squares. Tap a square again to clear it. <b>Copy frame 3</b> gives you a starting point.</li>
+      <li>Check as often as you like: every puzzle has one answer, and you always finish. Your score is checks plus hints, like golf: beat the par.</li>
+    </ul>
+  </details>
+
+  <section class="seq" id="seq" aria-label="Frames 1 to 3"></section>
+
+  <div class="draw-wrap">
+    <span class="k">Frame 4: your turn</span>
+    <div class="draw" id="draw" role="grid" aria-label="Draw frame 4"></div>
+  </div>
+
+  <div id="play" style="display:grid;gap:14px">
+    <div class="palette" id="palette" role="group" aria-label="Colors">
+      <button type="button" class="sw c1" data-c="1" aria-label="Gold"></button>
+      <button type="button" class="sw c2" data-c="2" aria-label="Red"></button>
+      <button type="button" class="sw c3" data-c="3" aria-label="Teal"></button>
+      <button type="button" class="sw erase" data-c="0" aria-label="Eraser">Erase</button>
+    </div>
+    <div class="actions">
+      <button class="go" id="check" type="button">Check</button>
+      <button class="btn-s" id="hint" type="button" style="min-height:48px">Hint</button>
+    </div>
+    <div class="actions" style="justify-content:space-between;flex-wrap:wrap">
+      <span class="strokes" id="strokes"></span>
+      <span style="display:flex;gap:8px"><button class="btn-s" id="copy" type="button">Copy frame 3</button><button class="btn-s" id="clear" type="button">Clear</button></span>
+    </div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+  </div>
+
+  <section class="result" id="result" hidden>
+    <h2>Next in line</h2>
+    <div id="rline"></div>
+    <div class="stats" id="stats"></div>
+    <pre class="share-pre" id="sharePre"></pre>
+    <div class="row2">
+      <button class="go" id="share" type="button">Copy result</button>
+      <button class="go alt" id="again" type="button">Reset puzzle</button>
+    </div>
+  </section>
+
+  <footer>Next in Line by IO Games, the makers of <a href="https://play.iogames.us">Rummycraft</a>. Your progress stays on this device. Finished puzzles are counted anonymously (puzzle number, result and score only).</footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var GAME = "nextinline", LIVE = true, API = "https://script.google.com/macros/s/AKfycbzxlJIAAwQbGZ2rSdf8uBiRgskIYVQDvIWddeXoB1oAFMRCLFsgr0P7StOB6naYKIwz/exec";
+  var KEY = "iogames-nl";
+  function report(st) {
+    if (!LIVE || !API) return;
+    try { fetch(API, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ game: GAME, puzzle: P.id, result: st, secs: Math.round(S.elapsed / 1000), score: score() }) }).catch(function () {}); } catch (e) {}
+  }
+  function dec(s) {
+    var b = atob(s), o = "";
+    for (var i = 0; i < b.length; i++) o += String.fromCharCode(b.charCodeAt(i) ^ KEY.charCodeAt(i % KEY.length));
+    return JSON.parse(o);
+  }
+  var PUZZLES = dec("MhRFD09fRgFMChsOCgQeR0l2NVxFX0tRQVVfHUJcRV9LUUFVXx1CXEVfS1FBVV8dQlxFX0tRQVdfH0JcRV9LUUFVXx8zQDJfS1FBVV8dQlxFX0tRQVVfHUJcRV9LUUFVXx9CXkVfS1FBVV8dQl5FX0tRQVVfHUJcNEM8UUFVXx1CXEVfS1FBVV8dQl5FXUtRQVVfHUJcRV1LUUFVXx1CXEVfS1FBVV8dQlxFXzpNNlVfHUJcRV1LU0FVXx1CXEVfS1NBVV8dQlxFX0tRQVVfHUJcRV9LUUFVXx1CXEVfS1EwOF8PBwhLVVZNTxUSX0xWWxJLGk8LURdbQEsJFQAAAAAPVDcyX0tRQVVfHUJcRV9LUUFVXx1CXEVfS1FBVV8dQlxFX0tSQVZfHUJcRV9LUUFWXx1CXDRDPFFBVV8dQlxFX0tRQVVfHUJcRV9LUUFWXx5CXEVfS1FBVV8eQlxFX0tRQVVfHUJcRV86TTZVXx1CXEVfS1FBVV8eQl9FX0tRQVVfHUJfRV9LUUFVXx1CXEVfS1FBVV8dQlxFX0tRMEkoHUJfRVxLUUFVXx1CXEVcS1FBVV8dQlxFX0tRQVVfHUJcRV9LUUFVXx1CXEVfS1FBVS5wQk4AC0VbX0lRXQ8eS1VVHEEeUUNMVlxDRQcfBB5IHU5TNDxRQVVfHUJcRV9LU0FVXx1CXEVfS1NBV18dQlxFX0tRQVdfHUJcRV9LUUFVXx1CXEVfOk02VV8dQlxFX0tRQVVfH0JcRV9LUUFVXx9CXkVfS1FBVV8dQl5FX0tRQVVfHUJcRV9LUTBJKB1CXEVfS1FBVV8dQlxFXUtRQVVfHUJcRV1LU0FVXx1CXEVfS1NBVV8dQlxFX0tRQVUuATVcRV9LUUFVXx1CXEVfS1FBV18dQlxFX0tRQVdfH0JcRV9LUUFVXx9CXEVfS1FBVV8dMzFFTQ4FT19AAUwcCB1FW18YX1ZMAktVUk1PAwFMAwkaTV06NlVfHUJcRVxLUkFVXx1CXEVfS1FBVV8dQlxFX0tRQVVfHUJcRV9LUUFVXx1CXEVfS1EwSSgdQlxFXEtSQVVfHUJcRV9LUUFVXx1CXEVfS1FBVV8dQlxFX0tRQVVfHUJcRV9LUUFVLgE1XEVcS1JBVV8dQlxFX0tRQVVfHUJcRV9LUUFVXx1CXEVfS1FBVV8dQlxFX0tRQVVfHTNAMlxLUkFVXx1CXEVfS1FBVV8dQlxFX0tRQVVfHUJcRV9LUUFVXx1CXEVfS1FBVV8dQlw0MktDBAFRF1pASx8GE09fQVBCF0sBRVtYSVFLHA0EChRDVz4oHkJfRV9LUUFVXx5CXEVfS1FBVV8dQlxFX0tRQVVfH0JeRV9LUUFVXx1CXkVfS1FBVS4BNVxFX0tRQVVfHUJfRVxLUUFVXx1CX0VdS1NBVV8dQlxFX0tTQVVfHUJcRV9LUUFVXx0zQDJfS1FBVV8dQlxFX0tRQVdfH0JcRVxLUkFVXx9CXEVcS1FBVV8dQlxFX0tRQVVfHUJcNEM8UUFVXx1CXkVdS1FBVV8dQlxFXUtRQVVfHUJcRV9LUkFWXx1CXEVfS1JBVV8dQlxFXzo8QUcaSUxWXENFEQwXURdcEUUURQ9PX0YBTAobDgoEHkdJdjVcRV9LUUFXXx9CXEVfS1FBV18dQlxFX0tRQVVfHUJcRV9LUUFUXxxCXEVfS1FBVV8dM0AyX0tRQVVfHUJcRV9LUUFXXx9CXEVfS1FBV18cQl1FX0tRQVVfHUJcRV9LUUFVXx1CXDRDPFFBVV8dQlxFX0tRQVVfHUJdRV5LUUFXXx9CXEVfS1FBV18dQlxFX0tRQVVfHUJcRV86TTZVXx1CXEVeS1BBVV8dQlxFX0tRQVVfHUJcRV9LUUFXXx9CXEVfS1FBV18dQlxFX0tRMDhfDwcIS1VRTU8VEl9MVlsSSxpPC1EXW0BLCRUAAAAAD1Q3Ml9LUUFVXx1CXEVfS1FBVV8dQlxFX0tRQVVfHUJcRV1LU0FVXx1CXEVfS1BBVF8cQlw0QzxRQVVfHUJcRV9LUUFVXx1CXEVfS1FBV18fQlxFX0tRQVRfHEJdRV9LUUFVXx1CXEVfOk02VV8dQlxFX0tRQVVfHUJeRV1LUUFVXxxCXUVeS1FBVV8dQlxFX0tRQVVfHUJcRV9LUTBJKB1CXEVfS1NBV18dQl1FXktQQVVfHUJcRV9LUUFVXx1CXEVfS1FBVV8dQlxFX0tRQVUucEJOAAtFW1pJUV0PHktVVRxBHlFDTFZcQ0UHHwQeSB1OUzQ8U0FXXx5CX0VfS1FBV18eQlxFX0tRQVVfHUJcRV9LUUFVXx1CXEVfS1FBVV8dQlxFXzpNNlVfHUJcRV9LUUFXXx9CX0VcS1FBVV8fQl9FX0tRQVVfHUJcRV9LUUFVXx1CXEVfS1EwSSgdQlxFX0tRQVVfHUJcRV9LUUFVXx9CXkVcS1JBVV8dQl5FXEtRQVVfHUJcRV9LUUFVLgE1XEVfS1FBVV8dQlxFX0tRQVVfHUJcRV9LUUFVXx1CXkVdS1JBVl8dQlxFXUtSQVVfHTMxRU0OBU9fSwFMHAgdRVtfGF9WTAJLVVJNTwMBTAMJGk1dOjZVXx1CXEVfS1FBVV8dQlxFX0tRQVVfHUJcRV9LUUFWXx1CXEVfS1FBVl8eQlxFX0tRMEkoHUJcRV9LUUFVXx1CXEVfS1FBVV8dQlxFX0tRQVVfHUJfRV9LUUFVXx5CX0VfS1FBVS4BNVxFX0tRQVVfHUJcRV9LUUFVXx1CXEVfS1FBVV8dQl9FXEtRQVVfHUJcRVxLUUFVXx0zQDJfS1FBVV8dQlxFX0tRQVVfHUJcRV9LUUFVXx1CXEVcS1JBVV8dQlxFXEtRQVVfHUJcNDJLQwQBURdXQEsfBhNPX0FQQhdLAUVbWElRSxwNBAoUQ1c+KB1CXEVfS1FBVV8dQlxFX0tRQVVfH0JeRV9LUUFVXx9CXEVfS1FBVV8dQlxFX0tRQVUuATVcRV9LUUFVXx1CXEVfS1FBVV8dQl5FX0tRQVVfHUJeRV1LUUFVXx1CXEVfS1FBVV8dM0AyX0tRQVVfHUJcRV9LUUFVXx1CXEVfS1NBVV8dQlxFXUtTQVVfHUJcRV9LUUFVXx1CXDRDPFFBVV8dQlxFX0tRQVVfHUJcRV9LU0FXXx1CXEVfS1FBV18dQlxFX0tRQVVfHUJcRV86PEFHGklMVlhfS0MdBAEPVF4UQxxDA0dJGEJODx0GDAgWURc1N1lDV01dSUMBXkBZQ1dNXUlDAV5AWUNXTV1JQAFdQFlDV01dSUMBXUBZQ1dNXUlDAV4xRTRXTV1JQwFeQFlDV01dSUMBXkBZQ1dNXUlDAV1AWkNXTV1JQwFdQFlDV01dSUMBXkBZMks6XUlDAV5AWUNXTV1JQwFeQFlDV01dSUMBXkBaQ1dNXUlDAV5AWkNUTV1JQwFeQFlDVzxBPkMBXkBZQ1dNXUlDAV5AWUNXTV1JQwFeQFlDV01eSUMBXkBZQ1RNXklDAV5AWUNXTV04LgFMBQ1NXVBcSVFdDx5LVVUcQR5RQ0xWXENFBx8EHkgdTlM0PFFBVV8dQlxFX0tRQVVfHUJcRV9LUUFVXx1CXEVfS1FBVV8fQlxFX0tRQVdfH0JeRV86TTZVXx1CXEVfS1FBVV8dQlxFX0tRQVVfH0JcRV9LUUFVXx9CXkVfS1FBVV8fQlxFX0tRMEkoHUJcRV9LUUFVXx1CXEVfS1FBVV8fQl5FXUtRQVVfHUJeRV9LUUFVXx1CXEVfS1FBVS4BNVxFX0tRQVVfHUJcRV1LUUFVXx1CXkVdS1FBVV8dQlxFXUtRQVVfHUJcRV9LUUFVXx0zMUVNDgVPX0IfQk4ZDhVDV1cOARVOB01dVEFHFV8PAQwcRVs2PkMBXkBZQ1dNXUlDAV5AWUNXTV1JQwFeQFlDV01dSUABXkBbQ1VNXUlAAV1AW0NXTV04X3ZeQFlDV01dSUMBXkBZQ1dNXUlDAV1AWUNXTV1JQwFdQFpDVU1dSUMBXkBZQ1VNX0lDcEI3WUNXTV1JQwFeQFpDV01dSUMBXkBaQ1RNXUlDAV5AWUNXTV9JQQFeQFlDV01fSUMBXjFFNFRNXUlDAV5AWUNUTV5JQwFeQFlDV01dSUMBXkBZQ1dNXUlBAV5AWUNXTV1JQQFcQFkyOk1PDBcPVF1aQ0URDBdRF1wRRRRFD09fRgFMChsOCgQeR0l2NVxFXEtSQVVfHUJcRV9LUkFVXx1CXEVfS1FBVV8dQlxFX0tRQVdfH0JcRV9LUUFVXx8zQDJfS1FBVl8dQlxFX0tSQVZfHUJcRV9LUUFVXx1CXEVfS1FBVV8fQl5FX0tRQVVfH0JcNEM8UUFWXx1CXEVfS1FBVl8eQlxFX0tRQVVfHUJcRV9LUUFVXx1CXkVdS1FBVV8dQlxFXTpNNlVfHkJfRV9LUUFVXx5CXEVfS1FBVV8dQlxFX0tRQVVfHUJcRV1LU0FVXx1CXEVdS1EwOF8PBwhLVVZVQUcDTBxOU10aTRZHHQ9UWUVNARMMCBZeTFYyNFdNXUlDAV5AWUNXTV1JQwFeQFlDV01dSUMBXkBZQ1RNXklDAV9AWENXTV5JQwFeQFkySzpdSUMBXkBZQ1dNXUlDAV5AWUNXTV1JQwFeQFhDV01eSUMBXkBYQ1dNXklAAV5AWUNXPEE+QwFeQFlDV01dSUMBXkBZQ1dNXUlDAV5AWENWTV1JQAFdQFlDV01dSUMBXUBZQ1dNXThfdl5AWUNXTV1JQwFeQFlDVk1dSUMBXkBZQ1ZNXUlDAV1AWUNXTV1JQwFdQFpDV01dSUNwM0BLBgNDV1RGAUwcCB1FW18YX1ZMAktVUk1PAwFMAwkaTV06NlVfHUJcRV9LUUFVXx1CX0VcS1FBVV8dQlxFXEtRQVVfHUJeRV9LUUFVXx1CXkVdS1EwSSgdQlxFX0tRQVVfHUJcRV9LUkFVXx1CXEVcS1JBVV8dQlxFXUtTQVVfHUJcRV1LUUFVLgE1XEVfS1FBVV8dQlxFX0tSQVVfHUJcRV9LUkFWXx1CXEVfS1NBVV8dQlxFX0tTQVdfHTNAMl9LUUFVXx1CXEVfS1FBVl8eQlxFX0tRQVZfHUJcRV9LUUFXXx9CXEVfS1FBV18dQlw0MktDBAFRF19aRU0XAB9HSR8TQBJNCUNXU18PCB4IAgIST18odl5AWENWTV1JQwFeQFlDVk1dSUMBXkBZQ1dNXElDAV5AWUNXTV1JQwFeQFlDVE1eSUMBXkBZQ1dNXklDAV5AWUNXTV1JQwFeMUU0V01dSUIBX0BZQ1dNXUlDAV9AWUNXTV1JQwFeQFhDV01dSUMBXkBZQ1dNXUlAAV1AWUNXTV1JQwFeQFpDV01dSUMBXkBZQ1c8QT5DAV5AWUNWTVxJQwFeQFlDV01cSUMBXkBZQ1dNXUlCAV5AWUNXTV1JQwFeQFpDVE1dSUMBXkBZQ1RNXUlDAV5AWUNXTV1JQ3BCN1lDV01dSUMBX0BYQ1dNXUlDAV5AWENXTV1JQwFeQFlDVk1dSUMBXkBZQ1dNXklAAV5AWUNXTV1JQwFdQFlDV01dSUMBXkBZMjpNTwwXD1RdXkNFEQwXURdcEUUURQ9PX0UBTAobDgoEHkdJdjVcRV9LUUFWXx5CXEVfS1FBVV8eQlxFX0tRQVVfHUJcRV9LUUFVXx1CXEVfS1FBVV8dQlxFX0tTQVdfHUJcRV9LUUFXXx1CXDRDPFFBVV8dQl9FXEtRQVVfHUJcRV9LUkFVXx1CXEVfS1FBVV8dQlxFX0tRQVVfHUJcRV9LUUFVXx9CXkVfS1FBVV8dQlxFXUtRMEkoHUJcRV9LUkFWXx1CXEVfS1FBVl8dQlxFX0tRQVVfHUJcRV9LUUFVXx1CXEVfS1FBVV8dQlxFX0tTQVVfHUJcRV9LU0FXXx0zQDJfS1FBVV8eQl9FX0tRQVVfHUJcRVxLUUFVXx1CXEVfS1FBVV8dQlxFX0tRQVVfHUJcRV9LUUFXXx1CXEVfS1FBVV8fQl5FXzo8QUcaSUxWWFdLQx0EAQ9UXhRDHEMDR0kbQk4PHQYMCBZRFzU3WUNXTV1JQwFdQFlDV01dSUMBXkBaQ1RNXUlDAV5AWUNXTV1JQwFeQFlDV01cSUMBXkBZQ1dNXUlCAV9AWUNXTV1JQwFeQFgySzpdSUMBXkBZQ1dNXUlDAV5AWUNUTV1JQwFeQFlDV01eSUABXkBZQ1dNXUlDAV5AWENXTV1JQwFeQFhDVk1dSUMBXkBZQ1ZNXThfdl5AWUNXTV1JQwFeQFlDV01dSUMBXkBZQ1dNXUlAAV5AWUNXTV1JQwFdQFpDVk1dSUMBXkBZQ1dNXElCAV5AWUNXTV1JQwFfMUU0V01dSUMBXkBZQ1dNXUlDAV5AWUNXTV1JQwFeQFlDV01dSUMBXkBaQ1dNXUlDAV9AWUNUTV5JQwFfQFhDV01dSUMBXkBYQ1c8MElRRApOU15eTU8VEl9MVlsSSxpPC1EXWEBLCRUAAAAAD1Q3Ml9LUUFVXx1CXEVfS1FBVV8dQl9FX0tRQVVfH0JcRVxLUkFVXx1CXkVdS1FBVV8dQlxFX0tRQVVfHUJcRV9LUUFVXx1CXEVfOk02VV8dQlxFX0tRQVVfHUJcRV9LUUFWXx1CXEVfS1NBVl8eQlxFX0tTQVdfHUJcRV9LUUFVXx1CXEVfS1FBVV8dQlxFX0tRQVUuATVcRV9LUUFVXx1CXEVfS1FBVV8eQlxFX0tRQVdfH0JfRVxLUUFVXx1CXkVfS1FBVV8dQlxFX0tRQVVfHUJcRV9LUUFVXx1CXDRDPFFBVV8dQlxFX0tRQVVfHUJcRV9LUkFVXx1CXkVdS1JBVl8dQlxFXUtRQVVfHUJcRV9LUUFVXx1CXEVfS1FBVV8dQlxFX0tRMDhfDwcIS1VVUUFHA0wcTlNdGk0WRx0PVFpFTQETDAgWXkxWMjRXTV1JQwFeQFlDV01dSUMBXkBZQ1dNXUlDAV5AWUNXTV1JQwFeQFlDVU1fSUEBXkBZQ1dNXUlDAV1AWkNXTV1JQwFeQFlDVDxBPkMBXkBZQ1dNXUlDAV5AWUNXTV1JQwFeQFlDV01dSUIBXkBZQ1dNXUlDAV9AWUNXTV1JQwFeQFhDVE1eSUMBXkBZQ1dNXklDcEI3WUNXTV1JQwFeQFlDV01dSUMBXkBZQ1dNXUlDAV5AWUNXTV1JQwFeQFpDVE1eSUMBXkBZQ1dNXUlAAV1AWUNXTV1JQwFeQFoySzpdSUMBXkBZQ1dNXUlDAV5AWUNXTV1JQwFeQFlDV01fSUMBXkBZQ1dNXUlBAV5AWUNXTV1JQwFcQFpDVE1dSUMBXkBZQ1RNXTguAUwFDU1dU1xJUV0PHktVVRxBHlFDTFZfQ0UHHwQeSB1OUzQ8UUFVXx1CXEVfS1FBVl8eQlxFX0tRQVVfHUJfRV9LUUFVXx1CXEVfS1BBVF8cQlxFX0tRQVVfHUJcRV9LUUFVXx1CXEVfS1EwSSgdQlxFX0tRQVVfHUJcRV1LUUFVXx1CXEVdS1NBVV8cQlxFX0tRQVVfHUJdRV9LUUFVXx1CXEVeS1FBVV8dQlxFX0tRQVVfHTNAMl9LUUFVXx1CXEVfS1BBVV8dQlxFX0tRQVRfHEJcRV9LUUFVXx1CXEVeS1BBVF8dQlxFX0tRQVVfHUJcRV9LUUFVXx1CXEVfOk02VV8dQlxFX0tRQVVfHkJfRV9LUUFVXx1CX0VfS1FBVF8dQlxFX0tRQVVfHEJcRV9LUUFVXx1CXUVfS1FBVV8dQlxFX0tRQVUucEJOAAtFW19XXw8eDRtNXVMQSQgPAE5TWUtDCxcSQAsfS1U8Ol1JQgFfQFlDV01dSUMBX0BZQ1dNXUlDAV5AWENXTV1JQwFeQFlDV01dSUMBXkBZQ1dNXUlDAV5AWkNUTV1JQwFeQFlDVE1dOF92XkBZQ1RNXklDAV5AWUNXTV5JQwFeQFlDV01dSUABXkBZQ1dNXUlDAV5AWUNXTV1JQwFeQFlDV01eSUABXkBZQ1dNXUlDAV0xRTRXTV1JQwFcQFtDV01dSUMBXkBbQ1dNXUlDAV5AWUNVTV1JQwFeQFlDV01dSUMBXkBZQ1dNXUlDAV1AWkNXTV1JQwFeQFpDVzxBPkMBXkBZQ1dNXElCAV5AWUNXTV1JQgFeQFlDV01dSUMBX0BZQ1dNXUlDAV5AWUNXTV1JQwFeQFlDVE1eSUMBXkBZQ1dNXUlAcDNASwYDQ1dXQAFMHAgdRVtfGF9WTAJLVVFNTwMBTAMJGk1dOjZVXx9CXkVdS1FBVV8dQlxFX0tSQVZfHUJcRV9LUUFVXx5CXEVfS1FBVV8dQlxFX0tRQVVfHUJcRV9LUUFVXx1CXEVfS1FBVS4BNVxFXktQQVRfHUJcRV9LUUFVXx1CXEVfS1FBVV8dQl5FXUtRQVVfHUJcRV9LU0FVXx1CXEVfS1FBVV8dQlxFX0tRQVVfHUJcNEM8UUFWXx5CX0VfS1FBVV8dQlxFX0tRQVVfHUJcRV9LUUFVXx1CXEVfS1FBVF8cQlxFX0tRQVVfHUJdRV9LUUFVXx1CXEVfS1EwSSgdQl5FXUtTQVVfHUJcRV9LUUFVXx1CXEVfS1FBVV8dQlxFX0tRQVVfHUJcRV9LUUFVXx1CXEVcS1JBVV8dQlxFX0tRQVZfHTMxRU0OBU9fQRlCThkOFUNXVw4BFU4HTV1XQUcVXw8BDBxFWzY+QwFeQFlDVk1dSUMBXkBZQ1ZNXElCAV5AW0NVTV1JQwFeQFlDVU1dSUMBXkBZQ1dNX0lDAV5AWUNXTV1JQwFeQFlDV01dSUNwQjdZQ1dNX0lBAVxAWUNXTV1JQwFcQFlDV01cSUMBXkBZQ1dNXUlCAV5AWUNXTV1JQwFfQFhDV01dSUMBXkBZQ1dNXUlDAV5AWTJLOl1JQwFeQFpDV01dSUMBXkBaQ1RNXklDAV1AWkNXTV1JQwFeQFpDV01dSUMBXkBZQ1RNXUlDAV5AWUNXTV1JQwFeQFlDV01dOF92XkBZQ1ZNXElCAV5AWUNXTV1JQgFeQFlDVU1dSUMBXkBZQ1dNX0lDAV5AWUNXTV1JQQFcQFlDV01dSUMBXkBZQ1dNXUlDAV4xNENFCAlHSR9bQEsfBhNPX0FQQhdLAUVbW0lRSxwNBAoUQ1c+KB1CXEVfS1FBVV8dQlxFX0tRQVVfHUJcRV9LUUFVXx1CXEVfS1FBVl8dQlxFX0tRQVVfHkJfRV5LUEFVXx1CXEVcS1BBVV8dM0AyX0tRQVVfHUJcRV9LUUFVXx1CXEVfS1FBVV8dQlxFX0tRQVVfHUJcRVxLUUFVXx1CXEVcS1JBV18fQlxFX0tSQVVfHUJeRV86TTZVXx1CXEVfS1FBVV8dQlxFX0tRQVVfHUJcRV9LUUFVXx1CXEVfS1JBVV8dQlxFX0tRQVZfHkJcRVxLUUFVXx1CX0VcS1JBVS4BNVxFX0tRQVVfHUJcRV9LUUFVXx1CXEVfS1FBVV8dQlxFX0tRQVVfHUJfRV9LUUFVXx1CX0VcS1BBVV8dQlxFXEtRQVRfHEJcNDJLQwQBURdcWkVNFwAfR0kfE0ASTQlDV1NfDwgeCAICEk9fKHZeQFlDV01dSUABXUBZQ1dNXUlDAV1AWUNWTVxJQwFeQFlDV01dSUMBXkBZQ1dNXUlDAVxAW0NXTV1JQwFeQFlDVU1dSUMBXjFFNFdNXUlDAV5AWUNXTV1JQwFeQFlDVU1fSUABXUBZQ1dNX0lDAV5AWUNXTV1JQwFeQFlDV01eSUMBXkBZQ1dNXklAAV5AWUNXPEE+QwFeQFlDV01dSUMBXkBZQ1dNXUlDAV5AW0NVTV1JQwFfQFhDV01dSUMBXkBYQ1dNXUlCAV5AWUNXTV1JQwFfQFhDV01dSUNwQjdZQ1dNXUlDAV5AWUNXTV1JQwFeQFlDV01cSUIBXkBZQ1dNXUlDAV5AWUNXTV5JQAFeQFtDVU1dSUABXkBZQ1VNXUlDAV5AWTI6TU8MFw9UXl5DRREMF1EXXBFFFEUPT19FAUwKGw4KBB5HSXY1XEVfS1FBV18fQlxFX0tRQVVfH0JcRV9LUUFVXx1CXkVfS1FBVl8dQlxFXktRQVVfHkJfRV9LUEFUXx1CXEVfS1FBVV8cQlw0QzxRQVVfHUJeRV9LUUFVXx1CXEVdS1FBVV8cQlxFX0tTQVdfHUJdRV5LUEFVXx1CXEVfS1FBVF8cQlxFX0tRQVVfHUJdRV9LUTBJKB1CXEVfS1NBV18dQl5FX0tRQVdfHUJcRV1LU0FVXx9CXEVfS1FBVF8dQlxFX0tRQVVfHEJdRV9LUUFVXx1CXEVeS1FBVV8dM0AyXEtRQVVfH0JcRV9LUkFWXx1CXkVfS1FBVV8dQlxFXUtTQVVfHEJcRV9LUUFVXx1CXUVeS1FBVV8dQlxFX0tQQVVfHUJcRV86PEFHGklMVltXS0MdBAEPVF4UQxxDA0dJG0JODx0GDAgWURc1N1lDVk1cSUMBXUBaQ1dNXElDAV5AWUNUTV9JQwFeQFlDV01dSUEBXEBZQ1dNXUlDAV5AWUNXTV1JQwFeQFlDV01dSUMBXkBZMks6XUlCAV9AWUNVTV1JQwFeQFhDV01fSUEBXkBYQ1dNXUlDAV5AWENWTV1JQwFeQFlDV01dSUMBXkBZQ1dNXUlDAV5AWUNXTV04X3ZeQFlDVk1dSUIBX0BZQ1ZNXElDAV5AWENUTV1JQwFeQFlDV01eSUABXkBZQ1dNXUlDAV5AWUNXTV1JQwFeQFlDV01dSUMBXjFFNFdNXElDAV5AWkNXTV1JQgFfQFlDVE1eSUMBXEBZQ1dNXUlDAVxAW0NXTV1JQwFeQFlDV01dSUMBXkBZQ1dNXUlDAV5AWUNXPDBJUUQKTlNdXk1PFRJfTFZbEksaTwtRF1hASwkVAAAAAA9UNzJfS1NBVV8dQlxFX0tTQVdfH0JcRV9LUUFVXx1CXEVfS1JBVl8dQlxFX0tRQVRfHUJcRV9LUUFVXxxCXUVfS1FBVV8dQlxFXjpNNldfH0JeRV9LUUFVXx1CXkVfS1FBVV8dQlxFX0tRQVVfHEJdRV9LUUFVXx5CXEVfS1FBVV8dQl9FXEtRQVVfHUJcRV9LUkFVLgE1XEVdS1FBVV8dQlxFXUtTQVdfHUJcRV9LUUFVXx1CXEVdS1NBVV8dQl5FX0tRQVVfHUJcRV1LU0FVXx1CXEVfS1FBV18dQlw0QzxTQVdfH0JcRV9LUUFVXx9CXEVfS1FBVV8dQlxFX0tRQVZfHkJcRV5LUUFVXx1CXEVfS1BBVF8dQlxFX0tRQVVfHEJcRV9LUTA4Xw8HCEtVVFFBRwNMHE5TXRpNFkcdD1RaRU0BEwwIFl5MVjI0Vk1dSUMBXkBaQ1dNXElCAV5AWUNUTV5JQwFfQFlDV01dSUMBXkBZQ1dNXUlDAV5AWUNVTV1JQwFeQFlDV01fSUEBXkBZQ1c8QT5DAV1AWUNXTV5JQAFdQFpDV01dSUMBXUBaQ1dNXUlDAV5AWUNXTV1JQwFeQFlDV01dSUMBXEBZQ1dNXUlDAVxAW0NXTV1JQ3BCN1tDV01dSUMBXUBZQ1VNX0lDAV5AWkNUTV1JQQFeQFlDV01dSUMBXkBZQ1dNXUlDAV5AW0NXTV1JQwFeQFlDVU1fSUMBXkBZMks6XUlCAV5AWUNUTV5JQgFfQFlDV01dSUABX0BZQ1dNXUlDAV5AWUNXTV1JQwFeQFlDV01dSUEBXkBZQ1dNXUlBAVxAWUNXTV04LgFMBQ1NXVJcSVFdDx5LVVUcQR5RQ0xWX0NFBx8EHkgdTlM0PFFBVl8eQlxFX0tRQVVfHUJfRV1LUUFVXx1CXUVeS1NBV18dQlxFX0tQQVVfHUJcRV9LUUFVXx1CXEVfS1FBVV8dQlxFX0tRMEkoHUJfRVxLUUFVXx1CXEVcS1FBVV8dQlxFX0tTQVVfH0JcRV9LUUFXXx9CXkVdS1FBVV8dQlxFX0tRQVVfHUJcRV9LUUFVXx0zQDJfS1JBVl8dQlxFX0tRQVVfHkJcRV9LUUFVXx5CX0VfS1FBVV8dQlxFXEtTQVVfHUJcRV9LUUFXXx9CXEVfS1FBVV8dQlxFXzpNNlVfHkJfRV9LUUFVXx1CX0VfS1FBVV8dQlxFXktRQVVfHUJcRV9LUEFUXx1CXEVfS1FBVV8dQl5FX0tRQVVfHUJcRV1LU0FVLnBCTgALRVteV18PHg0bTV1TEDg=");
+  var CNAME = ["empty", "gold", "red", "teal"];
+  function store(k, v) { try { if (v === undefined) { var r = localStorage.getItem(k); return r ? JSON.parse(r) : null; } localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
+  function $(id) { return document.getElementById(id); }
+
+  var P, S, idx, last = 0, color = 1, stroke = null;
+  function N() { return P.n * P.n; }
+  function answer() { return P.frames[3]; }
+  function fresh() { var g = []; for (var i = 0; i < P.n * P.n; i++) g.push(0); return { grid: g, locked: {}, tries: [], checks: 0, hints: 0, elapsed: 0, started: false, status: "playing" }; }
+  function save() { store(KEY + ":p:" + P.id, S); }
+  function load(i) {
+    idx = i; P = PUZZLES[i];
+    S = store(KEY + ":p:" + P.id) || fresh();
+    store(KEY + ":last", P.id);
+    $("pnum").textContent = "#" + P.id;
+    $("prev").disabled = i === 0; $("next").disabled = i === PUZZLES.length - 1;
+    $("shape").textContent = P.n + " × " + P.n + " · par " + P.par;
+    buildSeq(); buildDraw(); msg(""); render();
+  }
+  function start() { if (!S.started && S.status === "playing") { S.started = true; last = Date.now(); save(); } }
+
+  function miniGrid(f) {
+    var d = document.createElement("div"); d.className = "mini";
+    d.style.gridTemplateColumns = "repeat(" + P.n + ", 1fr)";
+    for (var i = 0; i < N(); i++) { var c = document.createElement("i"); if (f[i]) c.className = "c" + f[i]; d.appendChild(c); }
+    return d;
+  }
+  function buildSeq() {
+    var s = $("seq"); s.innerHTML = "";
+    for (var k = 0; k < 3; k++) {
+      var fr = document.createElement("div"); fr.className = "fr";
+      var lab = document.createElement("span"); lab.className = "k"; lab.textContent = String(k + 1);
+      var g = miniGrid(P.frames[k]);
+      g.setAttribute("role", "img");
+      g.setAttribute("aria-label", "Frame " + (k + 1) + ": " + describe(P.frames[k]));
+      fr.appendChild(lab); fr.appendChild(g); s.appendChild(fr);
+      if (k < 2) { var a = document.createElement("span"); a.className = "ar"; a.setAttribute("aria-hidden", "true"); a.textContent = "›"; s.appendChild(a); }
+    }
+  }
+  function describe(f) {
+    var out = [];
+    for (var i = 0; i < f.length; i++) if (f[i]) out.push(CNAME[f[i]] + " at row " + (Math.floor(i / P.n) + 1) + " column " + (i % P.n + 1));
+    return out.length ? out.join(", ") : "empty";
+  }
+  function buildDraw() {
+    var d = $("draw"); d.innerHTML = "";
+    d.style.gridTemplateColumns = "repeat(" + P.n + ", 1fr)";
+    for (var i = 0; i < N(); i++) { var b = document.createElement("button"); b.type = "button"; b.dataset.i = i; d.appendChild(b); }
+  }
+
+  /* one stroke paints every square it touches the same way: the first square decides paint or clear */
+  function paint(i, first) {
+    if (S.status !== "playing" || S.locked[i]) return;
+    start();
+    if (first) stroke = { mode: (color && S.grid[i] === color) ? 0 : color };
+    S.grid[i] = stroke.mode;
+    msg(""); render();
+  }
+  function cellAt(x, y) { var el = document.elementFromPoint(x, y); return el && el.parentNode === $("draw") ? +el.dataset.i : -1; }
+  $("draw").addEventListener("pointerdown", function (e) {
+    var i = cellAt(e.clientX, e.clientY); if (i < 0) return;
+    e.preventDefault(); try { $("draw").setPointerCapture(e.pointerId); } catch (err) {}
+    stroke = null; paint(i, true); stroke.last = i;
+  });
+  $("draw").addEventListener("pointermove", function (e) {
+    if (!stroke) return; var i = cellAt(e.clientX, e.clientY);
+    if (i < 0 || i === stroke.last) return; stroke.last = i; paint(i, false);
+  });
+  function endStroke() { if (stroke) { stroke = null; save(); } }
+  $("draw").addEventListener("pointerup", endStroke);
+  $("draw").addEventListener("pointercancel", endStroke);
+  $("draw").addEventListener("keydown", function (e) {
+    if ((e.key === "Enter" || e.key === " ") && e.target.dataset && e.target.dataset.i !== undefined) { e.preventDefault(); stroke = null; paint(+e.target.dataset.i, true); stroke = null; save(); }
+  });
+
+  function wrongCount() { var a = answer(), n = 0; for (var i = 0; i < N(); i++) if (S.grid[i] !== a[i]) n++; return n; }
+  function check() {
+    if (S.status !== "playing") return;
+    start();
+    S.checks++;
+    var w = wrongCount();
+    S.tries.push(w === 0 ? 1 : 0);
+    if (!w) { finish(); return; }
+    msg(w === 1 ? "1 square is off. Keep going." : w + " squares are off. Keep going.", "bad");
+    save(); render();
+  }
+  /* a hint fixes one whole shape of the answer in place */
+  function hint() {
+    if (S.status !== "playing") return;
+    var a = answer(), n = P.n, seen = {}, target = null;
+    for (var i = 0; i < N() && !target; i++) {
+      if (!a[i] || seen[i]) continue;
+      var stack = [i], comp = []; seen[i] = 1;
+      while (stack.length) {
+        var j = stack.pop(); comp.push(j);
+        var r = Math.floor(j / n), c = j % n;
+        [[r + 1, c], [r - 1, c], [r, c + 1], [r, c - 1]].forEach(function (rc) {
+          var k = rc[0] * n + rc[1];
+          if (rc[0] >= 0 && rc[0] < n && rc[1] >= 0 && rc[1] < n && !seen[k] && a[k] === a[j]) { seen[k] = 1; stack.push(k); }
+        });
+      }
+      if (comp.some(function (k) { return !S.locked[k]; })) target = comp;
+    }
+    if (!target) return;
+    start();
+    target.forEach(function (k) { S.grid[k] = a[k]; S.locked[k] = true; });
+    S.hints++;
+    if (!wrongCount()) { finish(); return; }
+    msg(""); save(); render();
+  }
+  function copy3() {
+    if (S.status !== "playing") return;
+    start();
+    for (var i = 0; i < N(); i++) if (!S.locked[i]) S.grid[i] = P.frames[2][i];
+    msg(""); save(); render();
+  }
+  function clearAll() {
+    if (S.status !== "playing") return;
+    for (var i = 0; i < N(); i++) if (!S.locked[i]) S.grid[i] = 0;
+    msg(""); save(); render();
+  }
+  function finish() {
+    S.status = "solved";
+    if (!S.counted) {
+      S.counted = true; report("solved");
+      var st = store(KEY + ":stats") || { played: 0, solved: 0, streak: 0, best: 0, lastId: null };
+      st.played++; st.solved++;
+      st.streak = st.lastId === P.id - 1 ? st.streak + 1 : 1; st.best = Math.max(st.best, st.streak);
+      st.lastId = P.id; store(KEY + ":stats", st);
+    }
+    msg(""); save(); render();
+  }
+  function score() { return S.checks + S.hints; }
+  function vsPar() { var d = score() - P.par; return d === 0 ? "even" : d < 0 ? (-d) + " under par" : d + " over par"; }
+  function fmt(ms) { var t = Math.floor(ms / 1000), m = Math.floor(t / 60), s = t % 60; return m + ":" + (s < 10 ? "0" : "") + s; }
+  function shareText() {
+    var marks = S.tries.map(function (t) { return t ? "🟩" : "🟥"; }).join("");
+    for (var h = 0; h < S.hints; h++) marks += "🟨";
+    return "Next in Line #" + P.id + " " + score() + " (par " + P.par + ", " + vsPar() + ") in " + fmt(S.elapsed) + "\n" + marks + "\n" + S.checks + (S.checks === 1 ? " check, " : " checks, ") + S.hints + (S.hints === 1 ? " hint" : " hints") + "\niogames.us/nextinline";
+  }
+  function msg(t, cls) { var m = $("msg"); m.textContent = t || ""; m.className = "msg" + (cls ? " " + cls : ""); }
+
+  function render() {
+    var playing = S.status === "playing";
+    var cells = $("draw").children;
+    for (var i = 0; i < cells.length; i++) {
+      var v = S.grid[i];
+      cells[i].className = (v ? "c" + v : "") + (S.locked[i] ? " lock" : "");
+      cells[i].setAttribute("aria-label", "Row " + (Math.floor(i / P.n) + 1) + ", column " + (i % P.n + 1) + ", " + CNAME[v] + (S.locked[i] ? ", from a hint" : ""));
+    }
+    $("draw").classList.toggle("won", S.status === "solved");
+    document.querySelectorAll(".sw").forEach(function (b) { b.setAttribute("aria-pressed", +b.dataset.c === color ? "true" : "false"); });
+    $("strokes").innerHTML = "Checks <b>" + S.checks + "</b> · Hints <b>" + S.hints + "</b>";
+    $("clock").textContent = fmt(S.elapsed);
+    $("play").hidden = !playing; $("result").hidden = playing;
+    if (!playing) {
+      $("rline").textContent = "Score " + score() + " against par " + P.par + " (" + vsPar() + "): " + S.checks + (S.checks === 1 ? " check" : " checks") + ", " + S.hints + (S.hints === 1 ? " hint" : " hints") + ". Time " + fmt(S.elapsed) + ".";
+      var st = store(KEY + ":stats") || { played: 0, solved: 0, streak: 0, best: 0 };
+      $("stats").innerHTML = '<div><b>' + st.played + '</b><span>Played</span></div><div><b>' + st.solved + '</b><span>Solved</span></div><div><b>' + st.streak + '</b><span>Streak</span></div><div><b>' + st.best + '</b><span>Best</span></div>';
+      $("sharePre").textContent = shareText();
+    }
+  }
+
+  function tick() {
+    if (S && S.started && S.status === "playing" && document.visibilityState === "visible") {
+      var now = Date.now(); if (last) S.elapsed += now - last; last = now;
+      $("clock").textContent = fmt(S.elapsed);
+      if ((S.elapsed / 1000 | 0) % 2 === 0) save();
+    } else last = Date.now();
+  }
+  document.addEventListener("visibilitychange", function () { last = Date.now(); if (S) save(); });
+  document.querySelectorAll(".sw").forEach(function (b) { b.addEventListener("click", function () { color = +b.dataset.c; render(); }); });
+  $("check").addEventListener("click", check);
+  $("hint").addEventListener("click", hint);
+  $("copy").addEventListener("click", copy3);
+  $("clear").addEventListener("click", clearAll);
+  $("prev").addEventListener("click", function () { if (idx > 0) load(idx - 1); });
+  $("next").addEventListener("click", function () { if (idx < PUZZLES.length - 1) load(idx + 1); });
+  $("again").addEventListener("click", function () { S = fresh(); save(); load(idx); });
+  $("share").addEventListener("click", function () {
+    var t = shareText(), b = $("share");
+    function done(ok) { b.textContent = ok ? "Copied" : "Select the text above to copy"; setTimeout(function () { b.textContent = "Copy result"; }, 2000); }
+    function fallback() { var r = document.createRange(); r.selectNodeContents($("sharePre")); var s = getSelection(); s.removeAllRanges(); s.addRange(r); done(false); }
+    try { navigator.clipboard.writeText(t).then(function () { done(true); }, fallback); } catch (e) { fallback(); }
+  });
+  if (!store(KEY + ":seen")) { $("how").open = true; store(KEY + ":seen", 1); }
+  function indexOf(id) { for (var i = 0; i < PUZZLES.length; i++) if (PUZZLES[i].id === id) return i; return -1; }
+  if (LIVE) {
+    $("prev").hidden = true; $("next").hidden = true;
+    var known = store(KEY + ":current") || 1;
+    load(Math.max(0, indexOf(known)));
+    if (API) {
+      fetch(API).then(function (r) { return r.json(); }).then(function (d) {
+        var cur = d && d[GAME] && d[GAME].current;
+        if (cur && indexOf(cur) >= 0) { store(KEY + ":current", cur); if (cur !== P.id) load(indexOf(cur)); }
+      }).catch(function () {});
+    }
+  } else {
+    var lastId = store(KEY + ":last"), s0 = 0;
+    PUZZLES.forEach(function (p, i) { if (p.id === lastId) s0 = i; });
+    load(s0);
+  }
+  setInterval(tick, 250);
+})();
+</script>
+<script>
+/* "How to play" stays out of the way: it opens only for a brand new player, closes as soon as they
+   start playing, and remembers whether the player last left it open or closed. */
+(function () {
+  var KEY = "iogames-nl", how = document.getElementById("how");
+  if (!how) return;
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  var pref = get(KEY + ":how"), played = !!get(KEY + ":stats");
+  if (pref === "open") how.open = true;
+  else if (pref === "closed" || played) how.open = false;
+  var auto = true;
+  how.addEventListener("toggle", function () { if (auto) return; set(KEY + ":how", how.open ? "open" : "closed"); });
+  setTimeout(function () { auto = false; }, 0);
+  document.addEventListener("pointerdown", function first(e) {
+    if (how.contains(e.target)) return;
+    var a = e.target.closest && e.target.closest("a");
+    if (a) return;
+    document.removeEventListener("pointerdown", first, true);
+    if (how.open && pref !== "open") { auto = true; how.open = false; set(KEY + ":how", "closed"); setTimeout(function () { auto = false; }, 0); }
+  }, true);
+})();
+
+/* IO Games: shown under every finished daily puzzle.
+   Adds "how you stack up" (percentile against today's players) and links to the other daily puzzles.
+   Reads the game's own saved progress from this device; asks the play counter for everyone else's results. */
+(function () {
+  "use strict";
+  var API = "https://script.google.com/macros/s/AKfycbzxlJIAAwQbGZ2rSdf8uBiRgskIYVQDvIWddeXoB1oAFMRCLFsgr0P7StOB6naYKIwz/exec", CUR = "nextinline";
+  var GAMES = [{"id": "wordtangle", "name": "WordTangle", "key": "iogames-wt"}, {"id": "pemdash", "name": "Pemdash", "key": "iogames-pz"}, {"id": "meld", "name": "Rummy Run", "key": "iogames-md"}, {"id": "crazypath", "name": "Crazy Path", "key": "iogames-cp"}, {"id": "pokerrows", "name": "Poker Rows", "key": "iogames-pr"}, {"id": "nextinline", "name": "Next in Line", "key": "iogames-nl"}];
+  function get(k) { try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+  function fmt(s) { var m = Math.floor(s / 60), x = s % 60; return m + ":" + (x < 10 ? "0" : "") + x; }
+  var me = GAMES.filter(function (g) { return g.id === CUR; })[0];
+  var result = document.getElementById("result");
+  if (!me || !result) return;
+
+  function scoreOf(id, S) {
+    if (id === "wordtangle" || id === "pemdash" || id === "pokerrows") return (S.checks || 0) + (S.hintCount || 0);
+    if (id === "meld") return (S.breaks || 0) + (S.hints || 0);
+    if (id === "crazypath") return (S.backs || 0) + (S.hints || 0);
+    if (id === "assist") return 0; /* ranked on time alone; hints are already added to the time */
+    return (S.checks || 0) + (S.hints || 0);
+  }
+  function today(g) {
+    var cur = get(g.key + ":current") || get(g.key + ":last") || 1;
+    return { id: cur, S: get(g.key + ":p:" + cur) };
+  }
+
+  var box = document.createElement("div");
+  box.className = "after";
+  box.innerHTML =
+    '<style>' +
+    '.after{display:grid;gap:12px}' +
+    '.after .rank{padding:12px 14px;background:var(--bg);border:2px solid var(--edge);display:grid;gap:8px}' +
+    '.after .rank b{color:var(--gold)}' +
+    '.after .rank .bar{height:10px;background:var(--panel);border:2px solid var(--edge);position:relative}' +
+    '.after .rank .bar i{position:absolute;inset:0 auto 0 0;background:var(--teal)}' +
+    '.after .rank .note{font:.75rem/1.4 var(--mono);color:var(--muted)}' +
+    '.after .more-h{font:700 .75rem/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--teal);margin:0}' +
+    '.after .more{list-style:none;margin:0;padding:0;display:grid;gap:8px}' +
+    '.after .more a{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;padding:8px 14px;background:var(--bg);border:2px solid var(--edge);color:var(--ink);text-decoration:none;font:700 .9375rem/1.2 var(--mono)}' +
+    '.after .more a:hover{border-color:var(--teal)}' +
+    '.after .more .st{font:.75rem/1.2 var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em;white-space:nowrap}' +
+    '.after .more .st.done{color:var(--teal)}' +
+    '.after .home-l{font:700 .8125rem/1.3 var(--mono);color:var(--gold);text-underline-offset:3px}' +
+    '</style>' +
+    '<div class="rank" aria-live="polite"><span class="txt">Checking how everyone else did&hellip;</span></div>' +
+    '<p class="more-h">More daily puzzles</p><ul class="more"></ul>' +
+    '<a class="home-l" href="/#daily">&lsaquo; All puzzles at iogames.us</a>';
+  var share = document.getElementById("sharePre");
+  result.insertBefore(box, share);
+
+  function fillMore() {
+    var ul = box.querySelector(".more");
+    ul.innerHTML = "";
+    GAMES.forEach(function (g) {
+      if (g.id === CUR) return;
+      var t = today(g), st = t.S && t.S.status, done = st === "solved" || st === "failed";
+      var li = document.createElement("li");
+      li.innerHTML = '<a href="/' + g.id + '/"><span></span><span class="st' + (done ? " done" : "") + '">' + (done ? "Done today" : "Play") + "</span></a>";
+      li.querySelector("span").textContent = g.name;
+      ul.appendChild(li);
+    });
+  }
+
+  var asked = null;
+  function fillRank() {
+    var t = today(me), S = t.S;
+    if (!S || (S.status !== "solved" && S.status !== "failed")) return;
+    if (asked === t.id) return;
+    asked = t.id;
+    var txt = box.querySelector(".rank");
+    var mine = [S.status === "solved" ? scoreOf(CUR, S) : -1, Math.round((S.elapsed || 0) / 1000)];
+    if (!API) { txt.hidden = true; return; }
+    /* wait a moment so this device's own result has reached the counter */
+    setTimeout(function () {
+      fetch(API + "?game=" + encodeURIComponent(CUR) + "&puzzle=" + t.id).then(function (r) { return r.json(); }).then(function (d) {
+        var dist = d && d.results && d.results.dist;
+        if (!dist) { txt.hidden = true; return; }
+        /* lower score is better, then faster time; a puzzle you ran out of checks on ranks below every solve */
+        function worse(a, b) {
+          if (a[0] < 0 && b[0] >= 0) return true;
+          if (a[0] >= 0 && b[0] < 0) return false;
+          if (a[0] !== b[0]) return a[0] > b[0];
+          return a[1] > b[1];
+        }
+        var others = dist.slice(), own = -1;
+        for (var i = 0; i < others.length; i++) if (others[i][0] === mine[0] && Math.abs(others[i][1] - mine[1]) <= 1) { own = i; break; }
+        if (own >= 0) others.splice(own, 1);
+        var n = others.length;
+        if (!n) {
+          txt.innerHTML = "<span>You're the first to finish today's puzzle. Check back later to see how you stack up.</span>";
+          return;
+        }
+        var beat = others.filter(function (o) { return worse(o, mine); }).length;
+        var pct = Math.round(100 * beat / n);
+        var line = mine[0] < 0
+          ? "Tough one. " + (n === 1 ? "1 other player" : n + " other players") + " have finished today's puzzle."
+          : "You did better than <b>" + pct + "%</b> of today's players.";
+        txt.innerHTML = '<span class="txt">' + line + '</span>' +
+          (mine[0] >= 0 ? '<div class="bar" role="img" aria-label="' + pct + ' percent"><i style="width:' + pct + '%"></i></div>' : "") +
+          '<span class="note">Compared with ' + (n === 1 ? "1 other player" : n + " other players") + " on puzzle #" + t.id + ". Fewer strokes wins, then the faster time" + (mine[0] >= 0 ? " (yours: " + fmt(mine[1]) + ")" : "") + ".</span>";
+      }).catch(function () { txt.hidden = true; });
+    }, 1500);
+  }
+
+  function update() { if (!result.hidden) { fillMore(); fillRank(); } }
+  new MutationObserver(update).observe(result, { attributes: true, attributeFilter: ["hidden"] });
+  update();
+})();
+</script>
+</body>
+</html>

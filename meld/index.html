@@ -450,7 +450,7 @@ footer a { color: var(--gold); text-underline-offset: 3px; }
 (function () {
   "use strict";
   var API = "https://script.google.com/macros/s/AKfycbzxlJIAAwQbGZ2rSdf8uBiRgskIYVQDvIWddeXoB1oAFMRCLFsgr0P7StOB6naYKIwz/exec", CUR = "meld";
-  var GAMES = [{"id": "wordtangle", "name": "WordTangle", "key": "iogames-wt"}, {"id": "pemdash", "name": "Pemdash", "key": "iogames-pz"}, {"id": "meld", "name": "Rummy Run", "key": "iogames-md"}, {"id": "crazypath", "name": "Crazy Path", "key": "iogames-cp"}, {"id": "pokerrows", "name": "Poker Rows", "key": "iogames-pr"}];
+  var GAMES = [{"id": "wordtangle", "name": "WordTangle", "key": "iogames-wt"}, {"id": "pemdash", "name": "Pemdash", "key": "iogames-pz"}, {"id": "meld", "name": "Rummy Run", "key": "iogames-md"}, {"id": "crazypath", "name": "Crazy Path", "key": "iogames-cp"}, {"id": "pokerrows", "name": "Poker Rows", "key": "iogames-pr"}, {"id": "nextinline", "name": "Next in Line", "key": "iogames-nl"}, {"id": "scales", "name": "Scales", "key": "iogames-sc"}, {"id": "assist", "name": "Assist", "key": "iogames-as"}];
   function get(k) { try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
   function fmt(s) { var m = Math.floor(s / 60), x = s % 60; return m + ":" + (x < 10 ? "0" : "") + x; }
   var me = GAMES.filter(function (g) { return g.id === CUR; })[0];
@@ -460,7 +460,9 @@ footer a { color: var(--gold); text-underline-offset: 3px; }
   function scoreOf(id, S) {
     if (id === "wordtangle" || id === "pemdash" || id === "pokerrows") return (S.checks || 0) + (S.hintCount || 0);
     if (id === "meld") return (S.breaks || 0) + (S.hints || 0);
-    return (S.backs || 0) + (S.hints || 0);
+    if (id === "crazypath") return (S.backs || 0) + (S.hints || 0);
+    if (id === "assist") return 0; /* ranked on time alone; hints are already added to the time */
+    return (S.checks || 0) + (S.hints || 0);
   }
   function today(g) {
     var cur = get(g.key + ":current") || get(g.key + ":last") || 1;
