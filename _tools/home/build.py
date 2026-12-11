@@ -166,7 +166,9 @@ def _tile(g):
     return (f'<a class="game" href="/{gid}/" data-game="{gid}" data-key="{key}">{mini}'
             f'<span class="gname">{name}</span><span class="gdesc">{desc}</span>'
             f'<span class="gfoot"><span>{kind}</span><span class="chip">Play</span></span></a>')
-games_html = '<div class="games" id="games">' + "".join(_tile(g) for g in _live) + '</div>'
+games_html = ('<div class="games" id="games">' + "".join(_tile(g) for g in _live) + '</div>'
+              '<div class="pastrow" id="pastrow" hidden><span class="pr-h">Past puzzles</span><span class="pr-l"></span>'
+              '<span class="pr-n">Every earlier puzzle stays playable, with its own leaderboard.</span></div>')
 games_js = """(function () {
   /* Today's unplayed puzzles go first. A game counts as done when this device finished today's puzzle. */
   var API = "https://script.google.com/macros/s/AKfycbzxlJIAAwQbGZ2rSdf8uBiRgskIYVQDvIWddeXoB1oAFMRCLFsgr0P7StOB6naYKIwz/exec";
@@ -187,6 +189,19 @@ games_js = """(function () {
     });
     tiles.sort(function (a, b) { return a._order - b._order; }).forEach(function (t) { grid.appendChild(t); });
     if (prog) prog.textContent = done === tiles.length ? "All done today" : done + " of " + tiles.length + " done today";
+    /* links to each game's past puzzles, once a game has any */
+    var row = document.getElementById("pastrow"), links = row && row.querySelector(".pr-l");
+    if (!links || !cur) return;
+    links.innerHTML = "";
+    tiles.forEach(function (t) {
+      var c = cur[t.dataset.game] && cur[t.dataset.game].current;
+      if (!c || c < 2) return;
+      var a = document.createElement("a");
+      a.href = "/" + t.dataset.game + "/?p=" + (c - 1);
+      a.textContent = t.querySelector(".gname").textContent + " (" + (c - 1) + ")";
+      links.appendChild(a);
+    });
+    row.hidden = !links.children.length;
   }
   arrange(get("iogames-home:current"));
   fetch(API).then(function (r) { return r.json(); }).then(function (d) { set("iogames-home:current", d); arrange(d); }).catch(function () {});
@@ -315,6 +330,13 @@ a:focus-visible, .btn:focus-visible {{ outline: 3px solid var(--teal); outline-o
 /* daily puzzles: a grid of tiles, today's unplayed games first */
 .daily {{ border-color: var(--gold); }}
 .daily-head {{ display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }}
+.pastrow {{ display: grid; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 2px dashed var(--edge); }}
+.pastrow[hidden] {{ display: none; }}
+.pr-h {{ font: 700 .75rem/1.3 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--teal); }}
+.pr-l {{ display: flex; flex-wrap: wrap; gap: 8px; }}
+.pr-l a {{ display: inline-flex; align-items: center; min-height: 40px; padding: 6px 12px; background: var(--bg); border: 2px solid var(--edge); color: var(--ink); font: 700 .8125rem/1.2 var(--mono); text-decoration: none; }}
+.pr-l a:hover {{ border-color: var(--teal); }}
+.pr-n {{ font: .75rem/1.4 var(--mono); color: var(--muted); }}
 .progress {{ font: 700 .75rem/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--teal); }}
 .games {{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }}
 @media (min-width: 560px) {{ .games {{ grid-template-columns: repeat(3, minmax(0, 1fr)); }} }}

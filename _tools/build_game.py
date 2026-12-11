@@ -39,6 +39,37 @@ html = html.replace("result: st, score:", "result: st, secs: Math.round(S.elapse
 html = html.replace('<a class="home" href="/">IO Games</a>', '<a class="home" href="/#daily">&lsaquo; All puzzles</a>')
 after = open(os.path.join(here, "after.js")).read().replace("{{API}}", API).replace("{{GAME}}", game).replace("{{GAMES}}", json.dumps(LIVE_GAMES)).replace("{{KEY}}", {"wordtangle": "iogames-wt", "pemdash": "iogames-pz", "meld": "iogames-md", "crazypath": "iogames-cp", "pokerrows": "iogames-pr", "nextinline": "iogames-nl", "scales": "iogames-sc", "assist": "iogames-as"}[game])
 html = html.replace("</body>", "<script>\n" + after + "</script>\n</body>", 1)
+# archive: ?p=<n> opens an earlier puzzle. Past puzzles are counted for that puzzle's leaderboard
+# but never touch the player's streak or stats, and never move the daily queue (the counter only advances on today's puzzle).
+NEW_LIVE = """  var ARCH = false;
+  if (LIVE) {
+    /* today's puzzle comes from the play counter; until it answers, show the last one this device saw.
+       ?p=<n> opens an earlier puzzle from the archive instead. */
+    $("prev").hidden = true; $("next").hidden = true;
+    var arWant = parseInt((location.search.match(/[?&]p=(\\d+)/) || [])[1], 10) || 0;
+    var arShown = 0;
+    function arOpen(cur) {
+      var id = arWant && arWant < cur && indexOf(arWant) >= 0 ? arWant : cur;
+      ARCH = id !== cur;
+      document.body.classList.toggle("past", ARCH);
+      var n = $("pastNote");
+      if (n) { n.hidden = !ARCH; n.innerHTML = "Past puzzle. Playing it won't change your streak. <a href=\\"./\\">Today's puzzle is #" + cur + " &rsaquo;</a>"; }
+      if (id !== arShown) { arShown = id; load(Math.max(0, indexOf(id))); }
+    }
+    arOpen(store(KEY + ":current") || 1);
+    if (API) {
+      fetch(API).then(function (r) { return r.json(); }).then(function (d) {
+        var c = d && d[GAME] && d[GAME].current;
+        if (c && indexOf(c) >= 0) { store(KEY + ":current", c); arOpen(c); }
+      }).catch(function () {});
+    }
+  } else {"""
+html, n = re.subn(r"  if \(LIVE\) \{\n.*?\n  \} else \{", lambda m: NEW_LIVE, html, count=1, flags=re.S)
+assert n == 1, "live block not found"
+html = html.replace('store(KEY + ":stats", ', 'ARCH || store(KEY + ":stats", ').replace('store(KEY + ":last", P.id)', 'ARCH || store(KEY + ":last", P.id)')
+assert 'ARCH || store(KEY + ":stats", ' in html
+html = html.replace('<details class="how" id="how">', '<p class="past-note" id="pastNote" hidden></p>\n  <details class="how" id="how">', 1)
+html = html.replace("</style>", ".past-note { margin: 0; padding: 10px 14px; background: #2a2440; border: 2px solid var(--gold); font: .8125rem/1.45 var(--mono); }\n.past-note a { color: var(--gold); font-weight: 700; white-space: nowrap; text-underline-offset: 3px; }\n</style>", 1)
 # live pages: no "Reset puzzle", so a finished puzzle is counted once
 html = html.replace("</style>", "#again { display: none !important; }\n</style>", 1)
 assert "\u2014" not in html

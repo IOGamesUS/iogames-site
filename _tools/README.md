@@ -17,3 +17,9 @@ Not published: GitHub Pages skips folders that start with an underscore.
 - Home page: daily puzzle tiles come from HOME_GAMES in `home/build.py`; a tile appears once its game page exists. `PREVIEW_ALL=1` shows every tile.
 
 Puzzle ids are play order. The counter serves today's puzzle number per game and moves on overnight only if the current puzzle was played.
+
+## Past puzzles (archive)
+- Every live game page accepts `?p=<n>` to open an earlier puzzle (only puzzles before today's; anything else opens today's).
+- Past puzzles are reported to the counter under their own number, so each one has a leaderboard. They never change the player's streak or stats, and never move the daily queue (the counter only advances when today's puzzle was played). No Apps Script change was needed.
+- The "Past puzzles" list, the leaderboard and the "Play past puzzle" button live in `after.js`; the `?p=` handling, the past-puzzle banner and the streak guard are added by `build_game.py`.
+- The home page shows a "Past puzzles" row with a link for each game that has any.
