@@ -23,3 +23,10 @@ Puzzle ids are play order. The counter serves today's puzzle number per game and
 - Past puzzles are reported to the counter under their own number, so each one has a leaderboard. They never change the player's streak or stats, and never move the daily queue (the counter only advances when today's puzzle was played). No Apps Script change was needed.
 - The "Past puzzles" list, the leaderboard and the "Play past puzzle" button live in `after.js`; the `?p=` handling, the past-puzzle banner and the streak guard are added by `build_game.py`.
 - The home page shows a "Past puzzles" row with a link for each game that has any.
+
+## Look: light and dark mode
+- `theme.py` holds both color sets (light "puzzle box", dark "arcade"), the Archivo font face and the mode toggle. Every page follows the visitor's device setting until they tap the toggle, then remembers their choice on that device (`iogames-theme` in localStorage).
+- `build_game.py` and `home/build.py` both call `theme.apply()`, so a rebuild picks up any color change in one place.
+- Game templates use named colors (for example `--ok-bg` for a correct, locked square, `--btn` for the main button). Add new colors to both sets in `theme.py`.
+- The font lives at `/fonts/archivo.woff2` (SIL Open Font License, `fonts/OFL.txt`), hosted on the site so no outside service is loaded.
+- Home tile drawings are in `home/tileart.py`; tile colors per game are `TILE_COLORS` in `home/build.py`.

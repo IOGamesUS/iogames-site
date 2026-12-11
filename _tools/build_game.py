@@ -2,20 +2,27 @@
 Reads _tools/<game>/template.html and puzzles.enc, writes <game>/index.html (the published page)."""
 import os, sys, json, re
 here = os.path.dirname(os.path.abspath(__file__)); root = os.path.dirname(here)
-sys.path.insert(0, here); import codec
+sys.path.insert(0, here); import codec, theme
 game = sys.argv[1]
 PREVIEW = sys.argv[2] if len(sys.argv) > 2 and sys.argv[1] else None  # build_game.py <game> <out.html>: playable preview with a puzzle picker, not connected to the counter
 API = "https://script.google.com/macros/s/AKfycbzxlJIAAwQbGZ2rSdf8uBiRgskIYVQDvIWddeXoB1oAFMRCLFsgr0P7StOB6naYKIwz/exec"
-ns = {"__name__": "x", "sys": sys}
+ns = {"__name__": "x", "sys": sys, "__file__": os.path.join(here, "home", "build.py")}
 src = open(os.path.join(here, "home", "build.py")).read().split("wordmark = ")[0].replace("OUT = sys.argv[1]", "OUT=None")
 exec(src, ns)
 title = ns["word_svg"]({"wordtangle": "WORDTANGLE", "pemdash": "PEMDASH", "meld": "RUMMY RUN", "crazypath": "CRAZY PATH", "pokerrows": "POKER ROWS", "nextinline": "NEXT IN LINE", "scales": "SCALES", "assist": "ASSIST"}[game], "title", "#f2c14e", "#7a4a1c", {"wordtangle": "WordTangle", "pemdash": "Pemdash", "meld": "Rummy Run", "crazypath": "Crazy Path", "pokerrows": "Poker Rows", "nextinline": "Next in Line", "scales": "Scales", "assist": "Assist"}[game])
+title = theme.recolor_svg(title)
+def themed(h, link):
+    """light/dark look, and the mode toggle next to the header link"""
+    h = h.replace('<a class="home" href="/">IO Games</a>', '<span class="topr">' + link + theme.TOGGLE + '</span>', 1)
+    h = h.replace("</style>", ".topr { display: flex; align-items: center; gap: 12px; }\n</style>", 1)
+    return theme.apply(h)
 data = codec.dec(game, open(os.path.join(here, game, "puzzles.enc")).read().strip())
 html = open(os.path.join(here, game, "template.html")).read()
 if PREVIEW:
     html = (html.replace("{{TITLE_SVG}}", title).replace("{{FAVICON}}", ns["favicon"]()).replace("{{DATA}}", codec.enc(game, data))
             .replace("{{LIVE}}", "false").replace("{{API}}", "").replace("{{ROBOTS}}", '<meta name="robots" content="noindex">')
-            .replace('<a class="home" href="/">IO Games</a>', '<a class="home" href="https://iogames.us">IO Games</a>'))
+            )
+    html = themed(html, '<a class="home" href="https://iogames.us">IO Games</a>')
     assert "\u2014" not in html
     open(PREVIEW, "w").write(html); print("preview", game, len(data), "puzzles"); sys.exit(0)
 html = (html.replace("{{TITLE_SVG}}", title).replace("{{FAVICON}}", ns["favicon"]()).replace("{{DATA}}", codec.enc(game, data))
@@ -36,7 +43,7 @@ LIVE_GAMES = [g for g in [
 # report finish time with each result, so players can be ranked by score, then time
 html = html.replace("result: st, score:", "result: st, secs: Math.round(S.elapsed / 1000), score:")
 # header link goes back to the puzzle list on the home page
-html = html.replace('<a class="home" href="/">IO Games</a>', '<a class="home" href="/#daily">&lsaquo; All puzzles</a>')
+html = themed(html, '<a class="home" href="/#daily">&lsaquo; All puzzles</a>')
 after = open(os.path.join(here, "after.js")).read().replace("{{API}}", API).replace("{{GAME}}", game).replace("{{GAMES}}", json.dumps(LIVE_GAMES)).replace("{{KEY}}", {"wordtangle": "iogames-wt", "pemdash": "iogames-pz", "meld": "iogames-md", "crazypath": "iogames-cp", "pokerrows": "iogames-pr", "nextinline": "iogames-nl", "scales": "iogames-sc", "assist": "iogames-as"}[game])
 html = html.replace("</body>", "<script>\n" + after + "</script>\n</body>", 1)
 # archive: ?p=<n> opens an earlier puzzle. Past puzzles are counted for that puzzle's leaderboard
@@ -69,7 +76,7 @@ assert n == 1, "live block not found"
 html = html.replace('store(KEY + ":stats", ', 'ARCH || store(KEY + ":stats", ').replace('store(KEY + ":last", P.id)', 'ARCH || store(KEY + ":last", P.id)')
 assert 'ARCH || store(KEY + ":stats", ' in html
 html = html.replace('<details class="how" id="how">', '<p class="past-note" id="pastNote" hidden></p>\n  <details class="how" id="how">', 1)
-html = html.replace("</style>", ".past-note { margin: 0; padding: 10px 14px; background: #2a2440; border: 2px solid var(--gold); font: .8125rem/1.45 var(--mono); }\n.past-note a { color: var(--gold); font-weight: 700; white-space: nowrap; text-underline-offset: 3px; }\n</style>", 1)
+html = html.replace("</style>", ".past-note { margin: 0; padding: 10px 14px; background: var(--given-bg); border: 2px solid var(--given-edge); font: .8125rem/1.45 var(--mono); }\n.past-note a { color: var(--gold); font-weight: 700; white-space: nowrap; text-underline-offset: 3px; }\n</style>", 1)
 # live pages: no "Reset puzzle", so a finished puzzle is counted once
 html = html.replace("</style>", "#again { display: none !important; }\n</style>", 1)
 assert "\u2014" not in html

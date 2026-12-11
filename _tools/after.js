@@ -81,7 +81,7 @@
     '.after .more .st.done,.pastlist .st.done{color:var(--teal);text-transform:none;letter-spacing:0}' +
     '.pastlist a.here{border-color:var(--gold)}' +
     '.after .home-l{font:700 .8125rem/1.3 var(--mono);color:var(--gold);text-underline-offset:3px}' +
-    '.after .past-btn{display:flex;justify-content:center;align-items:center;min-height:48px;padding:8px 14px;background:var(--gold);color:#14111f;border:2px solid var(--shadow,#0a0812);font:700 .9375rem/1.2 var(--mono);text-decoration:none}' +
+    '.after .past-btn{display:flex;justify-content:center;align-items:center;min-height:48px;padding:8px 14px;background:var(--btn);color:var(--btn-ink);border:3px solid var(--shadow);font:700 .9375rem/1.2 var(--mono);text-decoration:none}' +
     'details.pastbox{margin-top:4px}details.pastbox .pastlist{margin:10px 0 0!important;padding:0!important}details.pastbox p{margin:10px 0 0;font:.8125rem/1.45 var(--mono);color:var(--muted)}';
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 

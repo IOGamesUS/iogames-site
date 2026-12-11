@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Builds iogames.us index.html with inline pixel-art SVGs (no external requests)."""
 import sys, os
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import theme, tileart
 
 OUT = sys.argv[1]
 
@@ -139,11 +142,11 @@ def favicon():
     svg = f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'><rect width='8' height='8' fill='%2314111f'/>{body.replace(chr(34), chr(39)).replace('#', '%23')}</svg>"
     return "data:image/svg+xml," + svg
 
-wordmark = word_svg("IO GAMES", "wordmark", "#f2c14e", "#7a4a1c", "IO Games")
-h_rummy = word_svg("RUMMYCRAFT", "ph", "#ece6d6", "#3a3352", "Rummycraft")
-h_hyper = word_svg("HYPERBREAKS", "ph", "#ece6d6", "#3a3352", "HyperBreaks")
-h_daily = word_svg("DAILY PUZZLES", "ph", "#ece6d6", "#3a3352", "Daily puzzles")
-h_contact = word_svg("CONTACT", "ph", "#ece6d6", "#3a3352", "Contact")
+wordmark = theme.recolor_svg(word_svg("IO GAMES", "wordmark", "#f2c14e", "#7a4a1c", "IO Games"))
+h_rummy = theme.recolor_svg(word_svg("RUMMYCRAFT", "ph", "#ece6d6", "#3a3352", "Rummycraft"))
+h_hyper = theme.recolor_svg(word_svg("HYPERBREAKS", "ph", "#ece6d6", "#3a3352", "HyperBreaks"))
+h_daily = theme.recolor_svg(word_svg("DAILY PUZZLES", "ph", "#ece6d6", "#3a3352", "Daily puzzles"))
+h_contact = theme.recolor_svg(word_svg("CONTACT", "ph", "#ece6d6", "#3a3352", "Contact"))
 suits_row = "".join(suit_svg(s) for s in ("spade", "heart", "club", "diamond"))
 
 
@@ -161,9 +164,15 @@ HOME_GAMES = [
 ]
 _root = _os.path.dirname(_os.path.abspath(OUT)) if OUT else "."
 _live = [g for g in HOME_GAMES if _os.environ.get("PREVIEW_ALL") or _os.path.exists(_os.path.join(_root, g[0], "index.html"))]
+# tile color for each game: (light mode, dark mode)
+TILE_COLORS = {"wordtangle": ("#ff5b3a", "#ff4f6d"), "pemdash": ("#4a74ff", "#5b8cff"), "meld": ("#ffc83a", "#ffd23f"),
+               "crazypath": ("#1fb37f", "#3ee08f"), "pokerrows": ("#ff86b9", "#ff8fd2"), "nextinline": ("#22b8d6", "#3fd7ff"),
+               "scales": ("#ff9a2e", "#ff9b3d"), "assist": ("#8fd8ff", "#b9f2ff")}
 def _tile(g):
-    gid, key, name, kind, desc, mini = g
-    return (f'<a class="game" href="/{gid}/" data-game="{gid}" data-key="{key}">{mini}'
+    gid, key, name, kind, desc, _mini = g
+    cl, cd = TILE_COLORS[gid]
+    art = f'<svg class="art" viewBox="0 0 120 72" aria-hidden="true">{tileart.ART[gid]}</svg>'
+    return (f'<a class="game" href="/{gid}/" data-game="{gid}" data-key="{key}" style="--cl:{cl};--cd:{cd}">{art}'
             f'<span class="gname">{name}</span><span class="gdesc">{desc}</span>'
             f'<span class="gfoot"><span>{kind}</span><span class="chip">Play</span></span></a>')
 games_html = ('<div class="games" id="games">' + "".join(_tile(g) for g in _live) + '</div>'
@@ -223,36 +232,18 @@ html = f"""<!doctype html>
 <link rel="icon" href="{favicon()}">
 <style>
 /* Layout: one narrow column, each section a framed dungeon panel, stacked top to bottom. */
-:root {{
-  --bg: #14111f;
-  --panel: #1d1930;
-  --edge: #3a3352;
-  --ink: #ece6d6;
-  --muted: #a59fb8;
-  --gold: #f2c14e;
-  --ember: #e8604c;
-  --teal: #5fbfb2;
-  --shadow: #0a0812;
-  --body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-  color-scheme: dark;
-}}
+
 *, *::before, *::after {{ box-sizing: border-box; }}
 html {{ background: var(--bg); }}
 body {{
   margin: 0;
   background-color: var(--bg);
-  background-image:
-    linear-gradient(45deg, rgba(255,255,255,.018) 25%, transparent 25%, transparent 75%, rgba(255,255,255,.018) 75%),
-    linear-gradient(45deg, rgba(255,255,255,.018) 25%, transparent 25%, transparent 75%, rgba(255,255,255,.018) 75%);
-  background-size: 8px 8px;
-  background-position: 0 0, 4px 4px;
   color: var(--ink);
   font: 16px/1.6 var(--body);
   -webkit-text-size-adjust: 100%;
 }}
 .wrap {{
-  max-width: 640px;
+  max-width: 780px;
   margin: 0 auto;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
@@ -266,6 +257,7 @@ a:focus-visible, .btn:focus-visible {{ outline: 3px solid var(--teal); outline-o
 
 /* hero */
 .hero {{ display: grid; gap: 14px; padding-block: 8px 4px; }}
+.hero-top {{ display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }}
 .wordmark {{ width: min(100%, 360px); height: auto; }}
 .tagline {{ margin: 0; font-size: 1.125rem; color: var(--ink); max-width: 34ch; }}
 .suits {{ display: flex; gap: 10px; }}
@@ -274,7 +266,8 @@ a:focus-visible, .btn:focus-visible {{ outline: 3px solid var(--teal); outline-o
 /* panels */
 .panel {{
   background: var(--panel);
-  border: 3px solid var(--edge);
+  border: 3px solid var(--frame);
+  border-radius: 12px;
   box-shadow: 6px 6px 0 var(--shadow);
   padding: 22px 18px;
   display: grid;
@@ -293,7 +286,9 @@ a:focus-visible, .btn:focus-visible {{ outline: 3px solid var(--teal); outline-o
 .muted {{ color: var(--muted); font-size: .9375rem; }}
 
 .shot {{
-  border: 3px solid var(--shadow);
+  border: 3px solid var(--frame);
+  border-radius: 8px;
+  overflow: hidden;
   background: var(--bg);
   max-width: 100%;
 }}
@@ -306,29 +301,22 @@ a:focus-visible, .btn:focus-visible {{ outline: 3px solid var(--teal); outline-o
 
 .actions {{ display: flex; flex-wrap: wrap; gap: 14px; }}
 .btn {{
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 48px;
-  padding: 10px 20px;
-  font: 700 .9375rem/1 var(--mono);
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  text-decoration: none;
-  color: var(--shadow);
-  background: var(--gold);
-  border: 3px solid var(--shadow);
-  box-shadow: inset -3px -3px 0 rgba(0,0,0,.25), inset 3px 3px 0 rgba(255,255,255,.35), 4px 4px 0 var(--shadow);
-  transition: transform .08s steps(2), box-shadow .08s steps(2);
-  flex: 1 1 160px;
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 20px;
+  font: 800 1rem/1 var(--body); font-stretch: 112%; text-decoration: none;
+  color: var(--btn-ink); background: var(--btn); border: 3px solid var(--shadow); border-radius: 8px;
+  box-shadow: 4px 4px 0 var(--shadow); transition: transform .08s ease, box-shadow .08s ease; flex: 1 1 160px;
 }}
-.btn:hover {{ transform: translate(-1px, -1px); box-shadow: inset -3px -3px 0 rgba(0,0,0,.25), inset 3px 3px 0 rgba(255,255,255,.35), 5px 5px 0 var(--shadow); }}
-.btn:active {{ transform: translate(3px, 3px); box-shadow: inset -3px -3px 0 rgba(0,0,0,.25), inset 3px 3px 0 rgba(255,255,255,.35), 1px 1px 0 var(--shadow); }}
-.btn.alt {{ background: var(--ink); }}
-.btn.cool {{ background: var(--teal); }}
+.btn:hover {{ transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--shadow); }}
+.btn:active {{ transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--shadow); }}
+.btn.alt {{ background: var(--cell); color: var(--ink); }}
+.btn.cool {{ background: var(--teal); color: var(--btn-ink); }}
+@media (prefers-color-scheme: dark) {{ :root:not([data-theme="light"]) .btn {{ border-color: transparent; box-shadow: 0 0 18px color-mix(in srgb, var(--btn) 40%, transparent); }} }}
+:root[data-theme="dark"] .btn {{ border-color: transparent; box-shadow: 0 0 18px color-mix(in srgb, var(--btn) 40%, transparent); }}
+@media (prefers-color-scheme: dark) {{ :root:not([data-theme="light"]) .btn.alt {{ border-color: var(--edge); box-shadow: none; }} }}
+:root[data-theme="dark"] .btn.alt {{ border-color: var(--edge); box-shadow: none; }}
 
 /* daily puzzles: a grid of tiles, today's unplayed games first */
-.daily {{ border-color: var(--gold); }}
+
 .daily-head {{ display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }}
 .pastrow {{ display: grid; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 2px dashed var(--edge); }}
 .pastrow[hidden] {{ display: none; }}
@@ -338,34 +326,46 @@ a:focus-visible, .btn:focus-visible {{ outline: 3px solid var(--teal); outline-o
 .pr-l a:hover {{ border-color: var(--teal); }}
 .pr-n {{ font: .75rem/1.4 var(--mono); color: var(--muted); }}
 .progress {{ font: 700 .75rem/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--teal); }}
-.games {{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }}
-@media (min-width: 560px) {{ .games {{ grid-template-columns: repeat(3, minmax(0, 1fr)); }} }}
+.games {{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }}
+@media (min-width: 600px) {{ .games {{ grid-template-columns: repeat(4, minmax(0, 1fr)); }} }}
 .game {{
-  display: grid; grid-template-rows: 48px auto 1fr auto; gap: 6px;
-  padding: 12px; min-width: 0;
-  background: var(--bg); border: 3px solid var(--edge);
-  color: var(--ink); text-decoration: none;
+  --c: var(--cl); --t-ink: #14161b;
+  --art-p: #ffffff; --art-k: #14161b; --art-a: #14161b; --art-s: rgba(255,255,255,.55); --art-line: #14161b;
+  position: relative; display: grid; grid-template-rows: auto auto 1fr auto; gap: 4px; min-width: 0;
+  padding: 10px 12px 12px; border-radius: 8px; background: var(--c); color: var(--t-ink); text-decoration: none;
+  border: 3px solid #14161b; box-shadow: 4px 4px 0 #14161b;
+  transition: transform .15s ease, box-shadow .15s ease;
 }}
-.game:hover {{ border-color: var(--teal); }}
-.game.done {{ opacity: .62; }}
-.game.done:hover {{ opacity: 1; }}
-.mini {{ display: grid; grid-template-columns: repeat(5, 9px); grid-auto-rows: 9px; gap: 2px; align-content: center; }}
-.mini.row {{ display: flex; align-items: center; gap: 3px; flex-wrap: nowrap; overflow: hidden; }}
-.mini i {{ width: 9px; height: 9px; background: var(--cell, #262040); border: 1px solid var(--edge); font-style: normal; }}
-.mini i.v {{ background: none; border-color: transparent; }}
-.mini i.c {{ background: var(--teal); border-color: var(--teal); }}
-.mini i.g {{ background: var(--gold); border-color: var(--gold); }}
-.mini i.r {{ background: var(--ember); border-color: var(--ember); }}
-.mini i.k {{ background: #f3ecda; border-color: #f3ecda; }}
-.mini b {{ font: 700 .9375rem/1 var(--mono); color: var(--ink); }}
-.mini u {{ min-width: 22px; height: 26px; padding: 0 2px; display: grid; place-items: center; text-decoration: none; background: var(--cell, #262040); border: 2px dashed var(--edge); font: 700 .75rem/1 var(--mono); color: var(--gold); }}
-.mini u.f {{ border-style: solid; }}
-.mini u.c {{ border: 2px solid var(--teal); }}
-.gname {{ font: 700 .9375rem/1.2 var(--mono); letter-spacing: .02em; color: var(--gold); }}
-.gdesc {{ font-size: .8125rem; line-height: 1.4; color: var(--ink); }}
-.gfoot {{ display: flex; justify-content: space-between; align-items: center; gap: 6px; font: .6875rem/1.3 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }}
-.chip {{ padding: 2px 6px; border: 2px solid var(--gold); color: var(--gold); white-space: nowrap; }}
-.game.done .chip {{ border-color: var(--teal); color: var(--teal); }}
+.game:hover {{ transform: translate(-2px, -2px); box-shadow: 6px 6px 0 #14161b; }}
+.game:focus-visible {{ outline: 3px solid var(--ink); outline-offset: 4px; }}
+.art {{ width: 100%; height: auto; aspect-ratio: 120 / 72; margin: 2px 0 4px; overflow: visible; image-rendering: auto; }}
+.art .p {{ fill: var(--art-p); }} .art .k {{ fill: var(--art-k); }} .art .a {{ fill: var(--art-a); }} .art .s {{ fill: var(--art-s); }}
+.art .ko {{ stroke: var(--art-line); stroke-width: 2; }}
+.art .dash {{ stroke-dasharray: 3 3; }}
+.art .tx {{ font: 800 12px var(--body); stroke: none; }}
+.art .line {{ stroke: var(--art-line); stroke-width: 3; stroke-dasharray: 5 4; stroke-linecap: round; }}
+.art .hl {{ stroke: var(--art-line); stroke-width: 3; }}
+.gname {{ font: 850 1.0625rem/1.15 var(--body); font-stretch: 118%; letter-spacing: -.01em; }}
+.gdesc {{ font-size: .8125rem; line-height: 1.35; }}
+.gfoot {{ display: flex; justify-content: space-between; align-items: center; gap: 6px; font: 600 .75rem/1.2 var(--body); margin-top: 6px; }}
+.chip {{ padding: 4px 10px; border-radius: 999px; background: var(--t-ink); color: var(--c); font-weight: 800; white-space: nowrap; }}
+.game.done {{ --c: #d6dde4; }}
+.game.done .art {{ opacity: .45; }}
+.game.done::after {{ content: "\\2713"; position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: #14161b; color: #fff; font: 900 1rem/1 var(--body); }}
+.game.done .chip {{ background: transparent; color: #14161b; border: 2px solid #14161b; padding: 2px 8px; }}
+@media (prefers-color-scheme: dark) {{ :root:not([data-theme="light"]) .game {{ --c: var(--cd); --t-ink: #06121f; --art-p: #06121f; --art-k: #eaf2ff; --art-a: #eaf2ff; --art-s: rgba(6,18,31,.35); --art-line: #06121f; border: 0; box-shadow: 0 0 0 3px #06121f, 0 0 22px color-mix(in srgb, var(--c) 40%, transparent); }} }}
+:root[data-theme="dark"] .game {{ --c: var(--cd); --t-ink: #06121f; --art-p: #06121f; --art-k: #eaf2ff; --art-a: #eaf2ff; --art-s: rgba(6,18,31,.35); --art-line: #06121f; border: 0; box-shadow: 0 0 0 3px #06121f, 0 0 22px color-mix(in srgb, var(--c) 40%, transparent); }}
+@media (prefers-color-scheme: dark) {{ :root:not([data-theme="light"]) .game:hover {{ transform: translateY(-2px); box-shadow: 0 0 0 3px #06121f, 0 0 28px color-mix(in srgb, var(--c) 55%, transparent); }} }}
+:root[data-theme="dark"] .game:hover {{ transform: translateY(-2px); box-shadow: 0 0 0 3px #06121f, 0 0 28px color-mix(in srgb, var(--c) 55%, transparent); }}
+@media (prefers-color-scheme: dark) {{ :root:not([data-theme="light"]) .game[data-game="assist"] .art .line {{ stroke: #eaf2ff; }} }}
+:root[data-theme="dark"] .game[data-game="assist"] .art .line {{ stroke: #eaf2ff; }}
+@media (prefers-color-scheme: dark) {{ :root:not([data-theme="light"]) .game.done {{ --c: #1a3358; --t-ink: #9cb3d1; --art-p: #24426f; --art-k: #9cb3d1; --art-a: #9cb3d1; --art-line: #9cb3d1; --art-s: #1a3358; box-shadow: 0 0 0 3px #24426f; }} }}
+:root[data-theme="dark"] .game.done {{ --c: #1a3358; --t-ink: #9cb3d1; --art-p: #24426f; --art-k: #9cb3d1; --art-a: #9cb3d1; --art-line: #9cb3d1; --art-s: #1a3358; box-shadow: 0 0 0 3px #24426f; }}
+@media (prefers-color-scheme: dark) {{ :root:not([data-theme="light"]) .game.done::after {{ background: #3ee08f; color: #06121f; }} }}
+:root[data-theme="dark"] .game.done::after {{ background: #3ee08f; color: #06121f; }}
+@media (prefers-color-scheme: dark) {{ :root:not([data-theme="light"]) .game.done .chip {{ background: #3ee08f; color: #06121f; border: 0; padding: 4px 10px; }} }}
+:root[data-theme="dark"] .game.done .chip {{ background: #3ee08f; color: #06121f; border: 0; padding: 4px 10px; }}
+@media (prefers-reduced-motion: reduce) {{ .game {{ transition: none; }} }}
 .links {{ list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }}
 .links li {{ display: grid; grid-template-columns: 92px 1fr; gap: 12px; align-items: baseline; min-width: 0; }}
 .links .k {{ font: 600 .75rem/1.4 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }}
@@ -395,10 +395,9 @@ footer {{
 <main class="wrap">
 
   <header class="hero">
-    <h1 style="margin:0">{wordmark}</h1>
+    <div class="hero-top"><h1 style="margin:0">{wordmark}</h1>{theme.TOGGLE}</div>
     <p class="tagline">An indie studio making card games and daily puzzles.</p>
     <a class="btn" style="justify-self:start;flex:none" href="#daily">Play today&#39;s puzzles</a>
-    <div class="suits">{suits_row}</div>
   </header>
 
   <section class="panel daily" aria-labelledby="daily">
@@ -456,6 +455,7 @@ footer {{
 </html>
 """
 
+html = theme.apply(html)
 with open(OUT, "w", encoding="utf-8") as f:
     f.write(html)
 print("wrote", OUT, len(html), "bytes")

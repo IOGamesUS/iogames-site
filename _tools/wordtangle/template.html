@@ -96,10 +96,10 @@ details.how ul { margin: 10px 0 2px; padding-left: 18px; display: grid; gap: 6px
 .cell.void { background: transparent; border-color: transparent; box-shadow: none; cursor: default; }
 .cell.on { background: var(--on); border-color: var(--teal); }
 .cell.cur { background: var(--teal); color: var(--shadow); border-color: var(--teal); }
-.cell.lock { background: #233d3a; border-color: #3f7f77; color: #c9f2ec; cursor: default; }
+.cell.lock { background: var(--ok-bg); border-color: var(--ok-edge); color: var(--ok-ink); cursor: default; }
 .cell.lock.on { border-color: var(--teal); }
-.cell.lock.cur { background: #3f7f77; color: var(--ink); }
-.cell.given { background: #3d3320; border-color: #8a6d2c; color: var(--gold); }
+.cell.lock.cur { background: var(--ok-edge); color: var(--ink); }
+.cell.given { background: var(--given-bg); border-color: var(--given-edge); color: var(--gold); }
 .cell.wrong { animation: shake .35s steps(4); border-color: var(--ember); }
 .cell.fail { color: var(--ember); }
 @keyframes shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-3px) } 75% { transform: translateX(3px) } }
@@ -142,7 +142,7 @@ details.how ul { margin: 10px 0 2px; padding-left: 18px; display: grid; gap: 6px
   flex: 1;
   min-height: 48px;
   font: 700 .9375rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase;
-  color: var(--shadow); background: var(--gold);
+  color: var(--btn-ink); background: var(--btn);
   border: 3px solid var(--shadow);
   box-shadow: inset -3px -3px 0 rgba(0,0,0,.25), inset 3px 3px 0 rgba(255,255,255,.35), 4px 4px 0 var(--shadow);
   cursor: pointer;

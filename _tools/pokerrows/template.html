@@ -53,7 +53,7 @@ details.how ul { margin: 10px 0 2px; padding-left: 18px; display: grid; gap: 6px
 .board-wrap { display: flex; justify-content: center; }
 .board { display: grid; gap: 6px; background: var(--panel); border: 3px solid var(--edge); box-shadow: 6px 6px 0 var(--shadow); padding: 8px; align-items: center; justify-items: center; }
 .slot { width: var(--cw); height: calc(var(--cw) * 1.3); padding: 0; background: var(--cell); border: 2px dashed var(--edge); cursor: pointer; display: grid; place-items: center; }
-.slot.target { border-color: var(--teal); border-style: solid; background: #233d3a; }
+.slot.target { border-color: var(--teal); border-style: solid; background: var(--ok-bg); }
 .card {
   width: var(--cw); height: calc(var(--cw) * 1.3);
   background: var(--paper); border: 2px solid var(--paper-edge); box-shadow: 2px 2px 0 var(--shadow);
@@ -62,12 +62,12 @@ details.how ul { margin: 10px 0 2px; padding-left: 18px; display: grid; gap: 6px
 }
 .card .r { font: 700 calc(var(--cw) * .32)/1 var(--mono); }
 .card .s { font: 400 calc(var(--cw) * .44)/1 var(--body); }
-.card.H { color: #c8412e; }
-.card.D { color: #a35f00; }
+.card.H { color: var(--red); }
+.card.D { color: var(--suit-d); }
 .card.S { color: var(--spade); }
-.card.C { color: #2c7d72; }
-.card.given { background: #d9d0bb; border-color: #a99d80; cursor: default; box-shadow: none; }
-.card.lock { background: #f1e2b4; border-color: #b8913a; cursor: default; }
+.card.C { color: var(--suit-c); }
+.card.given { background: var(--card-given); border-color: var(--card-given-edge); cursor: default; box-shadow: none; }
+.card.lock { background: var(--card-lock); border-color: var(--card-lock-edge); cursor: default; }
 .card.sel { border-color: var(--teal); box-shadow: 0 0 0 3px var(--teal), 2px 2px 0 var(--shadow); transform: translateY(-4px); }
 .card.bad { color: var(--ember); border-color: var(--ember); }
 .lab { font: 700 .6875rem/1.2 var(--mono); letter-spacing: 0; color: var(--gold); text-align: center; width: 100%; padding: 2px 0; overflow-wrap: normal; word-break: keep-all; }
@@ -87,7 +87,7 @@ details.how ul { margin: 10px 0 2px; padding-left: 18px; display: grid; gap: 6px
 .go {
   flex: 1; min-height: 48px;
   font: 700 .9375rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase;
-  color: var(--shadow); background: var(--gold); border: 3px solid var(--shadow);
+  color: var(--btn-ink); background: var(--btn); border: 3px solid var(--shadow);
   box-shadow: inset -3px -3px 0 rgba(0,0,0,.25), inset 3px 3px 0 rgba(255,255,255,.35), 4px 4px 0 var(--shadow);
   cursor: pointer;
 }

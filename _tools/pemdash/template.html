@@ -68,8 +68,8 @@ details.how ul { margin: 10px 0 2px; padding-left: 18px; display: grid; gap: 6px
 }
 .slot.f { border-style: solid; }
 .slot.cur { border: 2px solid var(--teal); background: var(--on); box-shadow: 0 0 0 2px var(--teal); }
-.slot.lock { background: #3d3320; border: 2px solid #8a6d2c; cursor: default; }
-.slot.won { background: #233d3a; border: 2px solid #3f7f77; color: #c9f2ec; }
+.slot.lock { background: var(--given-bg); border: 2px solid var(--given-edge); cursor: default; }
+.slot.won { background: var(--ok-bg); border: 2px solid var(--ok-edge); color: var(--ok-ink); }
 .slot.wrong { animation: shake .35s steps(4); }
 @keyframes shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-3px) } 75% { transform: translateX(3px) } }
 
@@ -78,7 +78,7 @@ details.how ul { margin: 10px 0 2px; padding-left: 18px; display: grid; gap: 6px
 .tray { display: flex; flex-wrap: wrap; gap: 10px; }
 .chip {
   width: 56px; height: 56px;
-  background: var(--gold); color: var(--shadow);
+  background: var(--btn); color: var(--btn-ink);
   border: 3px solid var(--shadow);
   box-shadow: inset -3px -3px 0 rgba(0,0,0,.25), inset 3px 3px 0 rgba(255,255,255,.35), 3px 3px 0 var(--shadow);
   font: 700 1.625rem/1 var(--mono); cursor: pointer; padding: 0; touch-action: manipulation;
@@ -91,7 +91,7 @@ details.how ul { margin: 10px 0 2px; padding-left: 18px; display: grid; gap: 6px
 .check {
   flex: 1; min-height: 48px;
   font: 700 .9375rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase;
-  color: var(--shadow); background: var(--gold); border: 3px solid var(--shadow);
+  color: var(--btn-ink); background: var(--btn); border: 3px solid var(--shadow);
   box-shadow: inset -3px -3px 0 rgba(0,0,0,.25), inset 3px 3px 0 rgba(255,255,255,.35), 4px 4px 0 var(--shadow);
   cursor: pointer;
 }
