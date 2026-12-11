@@ -13,5 +13,7 @@ Not published: GitHub Pages skips folders that start with an underscore.
 - `crazypath/`: built but not yet published; publish with `python3 _tools/build_game.py crazypath` once the counter lists it.
 - `pokerrows/`: built but not yet published. `gen.py` makes 3x3 and 4x4 grids with exactly one answer. Preview without the counter: `python3 _tools/build_game.py pokerrows /path/preview.html`.
 - `nextinline/`, `scales/`: built but not yet published. Every puzzle in these can always be finished (unlimited checks; score counts them).
+- `assist/`: built but not yet published. Time-scored; hints add 10 seconds. `gen.py` checks every rink can be finished and that thin ice matters.
+- Home page: daily puzzle tiles come from HOME_GAMES in `home/build.py`; a tile appears once its game page exists. `PREVIEW_ALL=1` shows every tile.
 
 Puzzle ids are play order. The counter serves today's puzzle number per game and moves on overnight only if the current puzzle was played.
