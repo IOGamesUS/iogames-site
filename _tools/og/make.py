@@ -70,6 +70,17 @@ async def main():
             await pg.wait_for_timeout(150)
             await pg.screenshot(path=os.path.join(out, name + ".png"))
             print("wrote og/" + name + ".png")
+        # favicon.ico for search results and bookmarks, from the site's diamond icon (16, 32 and 48 px)
+        from urllib.parse import unquote
+        svg = unquote(ns["favicon"]().split(",", 1)[1])
+        fp = await b.new_page(viewport={"width": 48, "height": 48})
+        await fp.set_content("<html><body style='margin:0'>" + svg.replace("<svg ", "<svg width='48' height='48' ") + "</body></html>")
+        png = os.path.join(out, "favicon-48.png")
+        await fp.screenshot(path=png)
+        from PIL import Image
+        Image.open(png).convert("RGBA").save(os.path.join(root, "favicon.ico"), sizes=[(16, 16), (32, 32), (48, 48)])
+        os.remove(png)
+        print("wrote favicon.ico")
         await b.close()
 
 asyncio.run(main())

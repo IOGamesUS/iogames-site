@@ -80,6 +80,8 @@ LIVE_GAMES = [g for g in [
 html = html.replace("result: st, score:", "result: st, name: (function () { try { return localStorage.getItem(\"iogames-name\") || \"\"; } catch (e) { return \"\"; } })(), secs: Math.round(S.elapsed / 1000), score:")
 # header link goes back to the puzzle list on the home page
 html = themed(html, '<a class="home" href="/#daily">&lsaquo; All puzzles</a>')
+import seo
+html = seo.apply_game(html, game)  # title, description, canonical, structured data, readable heading
 # link previews (iMessage, WhatsApp, LinkedIn, X...): the card made by _tools/og/make.py
 _m = re.search(r'<meta name="description" content="([^"]*)">', html)
 _desc = _m.group(1) if _m else "A daily puzzle from IO Games."

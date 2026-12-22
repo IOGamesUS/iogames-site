@@ -483,6 +483,9 @@ footer {{
 </html>
 """
 
+import seo
+html = seo.apply_home(html, [g[0] for g in _live])  # title, description, canonical, structured data
+seo.make_files(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))  # robots.txt, sitemap.xml
 html = theme.apply(html)
 with open(OUT, "w", encoding="utf-8") as f:
     f.write(html)
