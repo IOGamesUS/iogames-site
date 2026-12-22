@@ -153,19 +153,23 @@ LEVELS = [
     dict(k=4, pieces=["/", "\\", "R*", ">", "<", "^", "v"], walls=(3, 5), water=(2, 4), sand=(1, 2), fixed=(1, 2), mills=(1, 2), power=(12, 17), minlen=16, need_mill=True, need_fixed=True),
 ]
 
+# difficulty by puzzle number: a gentle first week, then a mix of the harder levels
+SCHEDULE = [0, 1, 1, 2, 2, 3, 4] + [1, 2, 3, 2, 4, 3, 4] * 4
+
 if __name__ == "__main__":
     seed = int(sys.argv[1]) if len(sys.argv) > 1 else 7
+    count = int(sys.argv[3]) if len(sys.argv) > 3 else 5
+    sched = SCHEDULE[:count] if count > 5 else list(range(5))
     rng = random.Random(seed)
-    out = []
-    for i, lv in enumerate(LEVELS):
-        tries = 0
+    out, seen = [], set()
+    for i, li in enumerate(sched):
+        lv = LEVELS[li]; tries = 0
         while True:
             tries += 1
             p = make(rng, 7, 9, lv["k"], lv)
-            if p: break
-        p["id"] = i + 1
+            if p and tuple(p["rows"]) not in seen: break
+        seen.add(tuple(p["rows"]))
+        p["id"] = i + 1; p["level"] = li + 1
         out.append(p)
-        print(f"#{i+1}: {tries} tries, power {p['power']}, tray {''.join(p['tray'])}, ticks {p['ticks']}", file=sys.stderr)
-        for r in p["rows"]: print("   ", r, file=sys.stderr)
-        print("    sol", p["sol"], file=sys.stderr)
+        print(f"#{i+1}: level {li+1}, {tries} tries, power {p['power']}, tray {''.join(p['tray'])}, ticks {p['ticks']}", file=sys.stderr)
     json.dump(out, open(sys.argv[2] if len(sys.argv) > 2 else "puzzles.json", "w"))

@@ -58,47 +58,49 @@
   function isPast(id) { return id < current(); }
   function scoreText(sc, secs) {
     if (sc < 0) return "Unfinished";
-    return TIME_ONLY ? fmt(secs) : sc + (sc === 1 ? " stroke" : " strokes") + " &middot; " + fmt(secs);
+    /* results recorded before times were kept have no time: show strokes alone */
+    var st = sc + (sc === 1 ? " stroke" : " strokes");
+    return TIME_ONLY ? fmt(secs) : secs > 0 ? st + " &middot; " + fmt(secs) : st;
   }
 
   var css =
-    '.after{display:grid;gap:12px}' +
-    '.after .rank{padding:12px 14px;background:var(--bg);border:2px solid var(--edge);display:grid;gap:8px}' +
-    '.after .rank b{color:var(--gold)}' +
-    '.after .rank .bar{height:10px;background:var(--panel);border:2px solid var(--edge);position:relative}' +
-    '.after .rank .bar i{position:absolute;inset:0 auto 0 0;background:var(--teal)}' +
-    '.after .rank .note{font:.75rem/1.4 var(--mono);color:var(--muted)}' +
-    '.after .board{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:2px;font:.8125rem/1.3 var(--mono)}' +
-    '.after .board li{display:grid;grid-template-columns:3.2em 1fr auto;gap:8px;padding:6px 8px;background:var(--panel)}' +
-    '.after .board li.you{outline:2px solid var(--gold);color:var(--gold);font-weight:700}' +
-    '.after .board li.gap{background:none;padding:0 8px;color:var(--muted)}' +
-    '.after .board .n{color:var(--muted)}.after .board li.you .n{color:var(--gold)}' +
-    '.after .more-h{font:700 .75rem/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--teal);margin:0}' +
-    '.after .more,.pastlist{list-style:none;margin:0;padding:0;display:grid;gap:8px}' +
-    '.after .more a,.pastlist a{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;padding:8px 14px;background:var(--bg);border:2px solid var(--edge);color:var(--ink);text-decoration:none;font:700 .9375rem/1.2 var(--mono)}' +
-    '.after .more a:hover,.pastlist a:hover{border-color:var(--teal)}' +
-    '.after .more .st,.pastlist .st{font:.75rem/1.2 var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em;white-space:nowrap}' +
-    '.after .more .st.done,.pastlist .st.done{color:var(--teal);text-transform:none;letter-spacing:0}' +
-    '.pastlist a.here{border-color:var(--gold)}' +
-    '.after .home-l{font:700 .8125rem/1.3 var(--mono);color:var(--gold);text-underline-offset:3px}' +
-    '.after .past-btn{display:flex;justify-content:center;align-items:center;min-height:48px;padding:8px 14px;background:var(--btn);color:var(--btn-ink);border:3px solid var(--shadow);font:700 .9375rem/1.2 var(--mono);text-decoration:none}' +
-    'details.pastbox{margin-top:4px}details.pastbox .pastlist{margin:10px 0 0!important;padding:0!important}details.pastbox p{margin:10px 0 0;font:.8125rem/1.45 var(--mono);color:var(--muted)}';
+    '.iog-after{display:grid;gap:12px}' +
+    '.iog-after .iog-rank{padding:12px 14px;background:var(--bg);border:2px solid var(--edge);display:grid;gap:8px}' +
+    '.iog-after .iog-rank b{color:var(--gold)}' +
+    '.iog-after .iog-rank .iog-bar{height:10px;background:var(--panel);border:2px solid var(--edge);position:relative}' +
+    '.iog-after .iog-rank .iog-bar i{position:absolute;inset:0 auto 0 0;background:var(--teal)}' +
+    '.iog-after .iog-rank .iog-note{font:.75rem/1.4 var(--mono);color:var(--muted)}' +
+    '.iog-after .iog-lb{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:2px;font:.8125rem/1.3 var(--mono)}' +
+    '.iog-after .iog-lb li{display:grid;grid-template-columns:3.2em 1fr auto;gap:8px;padding:6px 8px;background:var(--panel)}' +
+    '.iog-after .iog-lb li.iog-you{outline:2px solid var(--gold);color:var(--gold);font-weight:700}' +
+    '.iog-after .iog-lb li.iog-gap{background:none;padding:0 8px;color:var(--muted)}' +
+    '.iog-after .iog-lb .iog-n{color:var(--muted)}.iog-after .iog-lb li.iog-you .iog-n{color:var(--gold)}' +
+    '.iog-after .iog-more-h{font:700 .75rem/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--teal);margin:0}' +
+    '.iog-after .iog-more,.iog-pastlist{list-style:none;margin:0;padding:0;display:grid;gap:8px}' +
+    '.iog-after .iog-more a,.iog-pastlist a{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;padding:8px 14px;background:var(--bg);border:2px solid var(--edge);color:var(--ink);text-decoration:none;font:700 .9375rem/1.2 var(--mono)}' +
+    '.iog-after .iog-more a:hover,.iog-pastlist a:hover{border-color:var(--teal)}' +
+    '.iog-after .iog-more .iog-st,.iog-pastlist .iog-st{font:.75rem/1.2 var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em;white-space:nowrap}' +
+    '.iog-after .iog-more .iog-st.iog-done,.iog-pastlist .iog-st.iog-done{color:var(--teal);text-transform:none;letter-spacing:0}' +
+    '.iog-pastlist a.iog-here{border-color:var(--gold)}' +
+    '.iog-after .iog-home{font:700 .8125rem/1.3 var(--mono);color:var(--gold);text-underline-offset:3px}' +
+    '.iog-after .iog-next{display:flex;justify-content:center;align-items:center;min-height:48px;padding:8px 14px;background:var(--btn);color:var(--btn-ink);border:3px solid var(--shadow);font:700 .9375rem/1.2 var(--mono);text-decoration:none}' +
+    'details.iog-pastbox{margin-top:4px}details.iog-pastbox .iog-pastlist{margin:10px 0 0!important;padding:0!important}details.iog-pastbox p{margin:10px 0 0;font:.8125rem/1.45 var(--mono);color:var(--muted)}';
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
   var box = document.createElement("div");
-  box.className = "after";
+  box.className = "iog-after";
   box.innerHTML =
-    '<div class="rank" aria-live="polite"><span class="txt">Checking how everyone else did&hellip;</span></div>' +
-    '<a class="past-btn" id="pastNext" hidden></a>' +
-    '<p class="more-h">More daily puzzles</p><ul class="more"></ul>' +
-    '<a class="home-l" href="/#daily">&lsaquo; All puzzles at iogames.us</a>';
+    '<div class="iog-rank" aria-live="polite"><span class="iog-txt">Checking how everyone else did&hellip;</span></div>' +
+    '<a class="iog-next" id="pastNext" hidden></a>' +
+    '<p class="iog-more-h">More daily puzzles</p><ul class="iog-more"></ul>' +
+    '<a class="iog-home" href="/#daily">&lsaquo; All puzzles at iogames.us</a>';
   var share = document.getElementById("sharePre");
   result.insertBefore(box, share);
 
   /* "Past puzzles": every earlier puzzle of this game, newest first, playable any time */
   var past = document.createElement("details");
-  past.className = "how pastbox"; past.id = "past";
-  past.innerHTML = '<summary>Past puzzles</summary><p>Play any earlier puzzle and see its leaderboard. Past puzzles don&#39;t change your streak.</p><ul class="pastlist"></ul>';
+  past.className = "how iog-pastbox"; past.id = "past";
+  past.innerHTML = '<summary>Past puzzles</summary><p>Play any earlier puzzle and see its leaderboard. Past puzzles don&#39;t change your streak.</p><ul class="iog-pastlist"></ul>';
   past.hidden = true;
   var foot = document.querySelector("footer");
   if (foot) foot.parentNode.insertBefore(past, foot); else document.querySelector("main").appendChild(past);
@@ -106,7 +108,7 @@
 
   var pastSig = "";
   function fillPast() {
-    var cur = current(), here = shown().id, ul = past.querySelector(".pastlist");
+    var cur = current(), here = shown().id, ul = past.querySelector(".iog-pastlist");
     var sig = cur + ":" + here + ":" + result.hidden;
     if (sig === pastSig) return;
     pastSig = sig;
@@ -120,7 +122,7 @@
       var label = done ? (S.status === "solved" ? scoreText(scoreOf(CUR, S), Math.round((S.elapsed || 0) / 1000)) : "Finished")
         : S && S.started ? "Started" : "Play";
       var li = document.createElement("li");
-      li.innerHTML = '<a href="?p=' + id + '"' + (id === here ? ' class="here" aria-current="page"' : "") + '><span>#' + id + '</span><span class="st' + (done ? " done" : "") + '">' + label + "</span></a>";
+      li.innerHTML = '<a href="?p=' + id + '"' + (id === here ? ' class="iog-here" aria-current="page"' : "") + '><span>#' + id + '</span><span class="iog-st' + (done ? " iog-done" : "") + '">' + label + "</span></a>";
       ul.appendChild(li);
     }
     var b = box.querySelector("#pastNext");
@@ -132,13 +134,13 @@
   }
 
   function fillMore() {
-    var ul = box.querySelector(".more");
+    var ul = box.querySelector(".iog-more");
     ul.innerHTML = "";
     GAMES.forEach(function (g) {
       if (g.id === CUR) return;
       var t = today(g), done = finished(t.S);
       var li = document.createElement("li");
-      li.innerHTML = '<a href="/' + g.id + '/"><span></span><span class="st' + (done ? " done" : "") + '">' + (done ? "Done today" : "Play") + "</span></a>";
+      li.innerHTML = '<a href="/' + g.id + '/"><span></span><span class="iog-st' + (done ? " iog-done" : "") + '">' + (done ? "Done today" : "Play") + "</span></a>";
       li.querySelector("span").textContent = g.name;
       ul.appendChild(li);
     });
@@ -149,6 +151,8 @@
     if (a[0] < 0 && b[0] >= 0) return true;
     if (a[0] >= 0 && b[0] < 0) return false;
     if (a[0] !== b[0]) return a[0] > b[0];
+    /* a result with no time (recorded before times were kept) ranks behind timed ones with the same score */
+    if (!a[1] !== !b[1]) return !a[1];
     return a[1] > b[1];
   }
 
@@ -158,12 +162,12 @@
     if (!finished(S)) return;
     if (asked === t.id) return;
     asked = t.id;
-    var txt = box.querySelector(".rank");
+    var txt = box.querySelector(".iog-rank");
     var mine = [S.status === "solved" ? scoreOf(CUR, S) : -1, Math.round((S.elapsed || 0) / 1000)];
     if (!API) { txt.hidden = true; return; }
     var pastP = isPast(t.id), who = pastP ? "players on this puzzle" : "today's players";
     txt.hidden = false;
-    txt.innerHTML = '<span class="txt">Checking how everyone else did&hellip;</span>';
+    txt.innerHTML = '<span class="iog-txt">Checking how everyone else did&hellip;</span>';
     /* wait a moment so this device's own result has reached the counter */
     setTimeout(function () {
       fetch(API + "?game=" + encodeURIComponent(CUR) + "&puzzle=" + t.id).then(function (r) { return r.json(); }).then(function (d) {
@@ -195,14 +199,14 @@
         all.forEach(function (e, k) {
           var rank = 1 + all.filter(function (x) { return worse(e.r, x.r); }).length;
           if (k < TOP || e.you) {
-            if (k >= TOP && e.you) rows += '<li class="gap" aria-hidden="true"><span>&middot;&middot;&middot;</span></li>';
-            rows += '<li' + (e.you ? ' class="you"' : "") + '><span class="n">#' + rank + '</span><span>' + (e.you ? "You" : "Player") + '</span><span>' + scoreText(e.r[0], e.r[1]) + "</span></li>";
+            if (k >= TOP && e.you) rows += '<li class="iog-gap" aria-hidden="true"><span>&middot;&middot;&middot;</span></li>';
+            rows += '<li' + (e.you ? ' class="iog-you"' : "") + '><span class="iog-n">#' + rank + '</span><span>' + (e.you ? "You" : "Player") + '</span><span>' + scoreText(e.r[0], e.r[1]) + "</span></li>";
           }
         });
-        txt.innerHTML = '<span class="txt">' + line + '</span>' +
-          (mine[0] >= 0 ? '<div class="bar" role="img" aria-label="' + pct + ' percent"><i style="width:' + pct + '%"></i></div>' : "") +
-          '<span class="note">Leaderboard for puzzle #' + t.id + ": you're #" + myRank + " of " + (n + 1) + ". " + (TIME_ONLY ? "Fastest time wins." : "Fewer strokes wins, then the faster time.") + "</span>" +
-          '<ol class="board">' + rows + "</ol>";
+        txt.innerHTML = '<span class="iog-txt">' + line + '</span>' +
+          (mine[0] >= 0 ? '<div class="iog-bar" role="img" aria-label="' + pct + ' percent"><i style="width:' + pct + '%"></i></div>' : "") +
+          '<span class="iog-note">Leaderboard for puzzle #' + t.id + ": you're #" + myRank + " of " + (n + 1) + ". " + (TIME_ONLY ? "Fastest time wins." : "Fewer strokes wins, then the faster time.") + "</span>" +
+          '<ol class="iog-lb">' + rows + "</ol>";
       }).catch(function () { txt.hidden = true; });
     }, 1500);
   }

@@ -64,12 +64,19 @@ NEW_LIVE = """  var ARCH = false;
       if (n) { n.hidden = !ARCH; n.innerHTML = "Past puzzle. Playing it won't change your streak. <a href=\\"./\\">Today's puzzle is #" + cur + " &rsaquo;</a>"; }
       if (id !== arShown) { arShown = id; load(Math.max(0, indexOf(id))); }
     }
-    arOpen(store(KEY + ":current") || 1);
+    var arKnown = store(KEY + ":current") || 1;
+    /* the puzzle this device saw last may be yesterday's (often already solved): keep the puzzle hidden
+       until the counter says which one is today's, so yesterday's answer never flashes up */
+    var arWait = !!API && !(arWant && arWant < arKnown);
+    function arShow() { document.documentElement.classList.remove("iog-wait"); }
+    if (arWait) { document.documentElement.classList.add("iog-wait"); setTimeout(arShow, 2500); }
+    arOpen(arKnown);
     if (API) {
       fetch(API).then(function (r) { return r.json(); }).then(function (d) {
         var c = d && d[GAME] && d[GAME].current;
         if (c && indexOf(c) >= 0) { store(KEY + ":current", c); arOpen(c); }
-      }).catch(function () {});
+        arShow();
+      }).catch(arShow);
     }
   } else {"""
 html, n = re.subn(r"  if \(LIVE\) \{\n.*?\n  \} else \{", lambda m: NEW_LIVE, html, count=1, flags=re.S)
@@ -77,7 +84,7 @@ assert n == 1, "live block not found"
 html = html.replace('store(KEY + ":stats", ', 'ARCH || store(KEY + ":stats", ').replace('store(KEY + ":last", P.id)', 'ARCH || store(KEY + ":last", P.id)')
 assert 'ARCH || store(KEY + ":stats", ' in html
 html = html.replace('<details class="how" id="how">', '<p class="past-note" id="pastNote" hidden></p>\n  <details class="how" id="how">', 1)
-html = html.replace("</style>", ".past-note { margin: 0; padding: 10px 14px; background: var(--given-bg); border: 2px solid var(--given-edge); font: .8125rem/1.45 var(--mono); }\n.past-note a { color: var(--gold); font-weight: 700; white-space: nowrap; text-underline-offset: 3px; }\n</style>", 1)
+html = html.replace("</style>", ".past-note { margin: 0; padding: 10px 14px; background: var(--given-bg); border: 2px solid var(--given-edge); font: .8125rem/1.45 var(--mono); }\n.iog-wait main > *:not(.top):not(.meta) { visibility: hidden; }\n.past-note a { color: var(--gold); font-weight: 700; white-space: nowrap; text-underline-offset: 3px; }\n</style>", 1)
 # live pages: no "Reset puzzle", so a finished puzzle is counted once
 html = html.replace("</style>", "#again { display: none !important; }\n</style>", 1)
 assert "\u2014" not in html
