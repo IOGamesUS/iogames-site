@@ -93,7 +93,9 @@ _og = (f'<meta property="og:type" content="website">\n<meta property="og:site_na
 assert _m, "description meta missing"
 html = html.replace(_m.group(0), _m.group(0) + "\n" + _og, 1)
 after = open(os.path.join(here, "after.js")).read().replace("{{API}}", API).replace("{{GAME}}", game).replace("{{GAMES}}", json.dumps(LIVE_GAMES)).replace("{{KEY}}", {"wordtangle": "iogames-wt", "pemdash": "iogames-pz", "meld": "iogames-md", "crazypath": "iogames-cp", "pokerrows": "iogames-pr", "nextinline": "iogames-nl", "scales": "iogames-sc", "assist": "iogames-as", "floginim": "iogames-fg"}[game])
-html = html.replace("</body>", "<script>\n" + after + "</script>\n</body>", 1)
+import mail
+html = html.replace("</style>", mail.CSS + "</style>", 1)
+html = html.replace("</body>", "<script>\n" + mail.JS + "</script>\n<script>\n" + after + "</script>\n</body>", 1)
 # archive: ?p=<n> opens an earlier puzzle. Past puzzles are counted for that puzzle's leaderboard
 # but never touch the player's streak or stats, and never move the daily queue (the counter only advances on today's puzzle).
 NEW_LIVE = """  var ARCH = false;
