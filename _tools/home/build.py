@@ -181,8 +181,7 @@ def _tile(g):
             f'<span class="gfoot"><span class="kind" data-kind="{kind}">{kind}</span><span class="chip">Play</span></span></a>')
 games_html = ('<div class="games" id="games">' + "".join(_tile(g) for g in _live) + '</div>'
               '<div class="pastrow" id="pastrow" hidden><span class="pr-h">Past puzzles</span><span class="pr-l"></span>'
-              '<span class="pr-n">Every earlier puzzle stays playable, with its own leaderboard.</span></div>'
-              '<form class="iog-mail" id="mail" hidden style="margin-top:14px"></form>')
+              '<span class="pr-n">Every earlier puzzle stays playable, with its own leaderboard.</span></div>')
 games_js = """(function () {
   /* Today's unplayed puzzles go first. A game counts as done when this device finished today's puzzle. */
   var API = "https://script.google.com/macros/s/AKfycbzxlJIAAwQbGZ2rSdf8uBiRgskIYVQDvIWddeXoB1oAFMRCLFsgr0P7StOB6naYKIwz/exec";
@@ -234,9 +233,8 @@ games_js = """(function () {
     });
     row.hidden = !links.children.length;
   }
-  function mailBox(d) { if (d && d.features && d.features.email && typeof iogMail === "function") iogMail(document.getElementById("mail"), "home", API); }
   arrange(get("iogames-home:current"));
-  fetch(API).then(function (r) { return r.json(); }).then(function (d) { set("iogames-home:current", d); arrange(d); mailBox(d); }).catch(function () {});
+  fetch(API).then(function (r) { return r.json(); }).then(function (d) { set("iogames-home:current", d); arrange(d); }).catch(function () {});
 })();"""
 
 html = f"""<!doctype html>
@@ -485,9 +483,6 @@ footer {{
 </html>
 """
 
-import mail
-html = html.replace("</style>", mail.CSS.replace("{", "{").replace("}", "}") + "</style>", 1)
-html = html.replace("<script>", "<script>\n" + mail.JS + "</script>\n<script>", 1)
 html = theme.apply(html)
 with open(OUT, "w", encoding="utf-8") as f:
     f.write(html)

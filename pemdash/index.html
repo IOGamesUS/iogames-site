@@ -138,15 +138,6 @@ dialog.howd::backdrop { background: rgba(5, 10, 20, .6); }
 .howd-x { flex: none; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 2px solid var(--edge); background: var(--cell); color: var(--ink); font: 700 1.375rem/1 var(--body); cursor: pointer; }
 .howd ul { margin: 0 !important; }
 .topr { display: flex; align-items: center; gap: 12px; }
-.iog-mail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 14px; border: 2px dashed var(--edge); border-radius: 10px; font: .875rem/1.45 var(--body); }
-.iog-mail[hidden] { display: none; }
-.iog-mail b { font: 800 1rem/1.3 var(--body); color: var(--ink); }
-.iog-mail .row { display: flex; gap: 8px; min-width: 0; }
-.iog-mail input[type=email] { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; font: 16px var(--body); color: var(--ink); background: var(--panel); border: 2px solid var(--edge); border-radius: 8px; }
-.iog-mail button { min-height: 44px; padding: 8px 16px; font: 700 .875rem var(--body); color: var(--btn-ink); background: var(--btn); border: 2px solid var(--shadow); border-radius: 8px; cursor: pointer; white-space: nowrap; }
-.iog-mail .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
-.iog-mail .note { font-size: .75rem; color: var(--muted); }
-.iog-mail .note.bad { color: var(--ember); }
 .past-note { margin: 0; padding: 10px 14px; background: var(--given-bg); border: 2px solid var(--given-edge); font: .8125rem/1.45 var(--mono); }
 .iog-wait main > *:not(.top):not(.meta):not(dialog) { visibility: hidden; }
 .past-note a { color: var(--gold); font-weight: 700; white-space: nowrap; text-underline-offset: 3px; }
@@ -517,28 +508,6 @@ dialog.howd::backdrop { background: rgba(5, 10, 20, .6); }
 })();
 </script>
 <script>
-function iogMail(box, source, api) {
-  /* shows the sign-up box once the counter accepts sign-ups; remembers a sign-up on this device */
-  try { if (localStorage.getItem("iogames-email")) return; } catch (e) {}
-  if (!box || box.dataset.ready) return;
-  box.dataset.ready = "1";
-  box.innerHTML = '<b>Get new puzzles by email</b><span>Hear when a new game launches. No spam, and you can unsubscribe any time.</span>' +
-    '<div class="row"><input type="email" required autocomplete="email" placeholder="you@example.com" aria-label="Email address">' +
-    '<input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><button type="submit">Notify me</button></div>' +
-    '<span class="note" aria-live="polite"></span>';
-  box.hidden = false;
-  box.addEventListener("submit", function (e) {
-    e.preventDefault();
-    var input = box.querySelector("input[type=email]"), note = box.querySelector(".note");
-    var email = input.value.trim();
-    if (!/^[^\s@<>",;]+@[^\s@<>",;]+\.[A-Za-z]{2,}$/.test(email)) { note.textContent = "That doesn't look like an email address."; note.className = "note bad"; return; }
-    try { fetch(api, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ kind: "email", email: email, source: source, website: box.querySelector(".hp").value }) }).catch(function () {}); } catch (err) {}
-    try { localStorage.setItem("iogames-email", "1"); } catch (err) {}
-    box.innerHTML = "<b>You're on the list.</b><span>We'll email you when a new game launches.</span>";
-  });
-}
-</script>
-<script>
 /* IO Games: shown under every finished puzzle, today's or a past one.
    Adds "how you stack up" (percentile and a leaderboard for that puzzle), links to the other daily puzzles,
    and a "Past puzzles" list so earlier puzzles can be played any time.
@@ -620,7 +589,6 @@ function iogMail(box, source, api) {
     '<div class="iog-rank" aria-live="polite"><span class="iog-txt">Checking how everyone else did&hellip;</span></div>' +
     '<a class="iog-next" id="pastNext" hidden></a>' +
     '<p class="iog-more-h">More daily puzzles</p><ul class="iog-more"></ul>' +
-    '<form class="iog-mail" hidden></form>' +
     '<a class="iog-home" href="/#daily">&lsaquo; All puzzles at iogames.us</a>';
   var share = document.getElementById("sharePre");
   result.insertBefore(box, share);
@@ -737,7 +705,6 @@ function iogMail(box, source, api) {
         var dist = d && d.results && d.results.dist;
         /* nicknames need the counter version that stores them; until then the box stays hidden */
         canName = !!(d && d.results && d.results.names);
-        if (d && d.features && d.features.email && typeof iogMail === "function") iogMail(box.querySelector(".iog-mail"), CUR, API);
         if (!dist) { txt.hidden = true; return; }
         var others = dist.slice(), own = -1;
         for (var i = 0; i < others.length; i++) if (others[i][0] === mine[0] && Math.abs(others[i][1] - mine[1]) <= 1 && (!others[i][2] || others[i][2] === myName())) { own = i; break; }

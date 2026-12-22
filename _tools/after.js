@@ -79,7 +79,6 @@
     '<div class="iog-rank" aria-live="polite"><span class="iog-txt">Checking how everyone else did&hellip;</span></div>' +
     '<a class="iog-next" id="pastNext" hidden></a>' +
     '<p class="iog-more-h">More daily puzzles</p><ul class="iog-more"></ul>' +
-    '<form class="iog-mail" hidden></form>' +
     '<a class="iog-home" href="/#daily">&lsaquo; All puzzles at iogames.us</a>';
   var share = document.getElementById("sharePre");
   result.insertBefore(box, share);
@@ -196,7 +195,6 @@
         var dist = d && d.results && d.results.dist;
         /* nicknames need the counter version that stores them; until then the box stays hidden */
         canName = !!(d && d.results && d.results.names);
-        if (d && d.features && d.features.email && typeof iogMail === "function") iogMail(box.querySelector(".iog-mail"), CUR, API);
         if (!dist) { txt.hidden = true; return; }
         var others = dist.slice(), own = -1;
         for (var i = 0; i < others.length; i++) if (others[i][0] === mine[0] && Math.abs(others[i][1] - mine[1]) <= 1 && (!others[i][2] || others[i][2] === myName())) { own = i; break; }
