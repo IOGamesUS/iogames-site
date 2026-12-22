@@ -8,7 +8,7 @@ Rules (the game's JS uses the same ones):
 - Each tick the ball tries to roll one square. Rolling costs 1 power. At 0 power it stops (short).
 - Walls (#) and the edge bounce it straight back: it stays put that tick and loses 1 power.
   If it bounces back onto a bumper or booster, that piece turns it again.
-- Gates (w, m) block their square on alternate ticks: w (shown as gate 1) is open on odd ticks, m (gate 2) on even ticks.
+- Gates (w, m) block their square on alternate ticks: w (the odd gate) is open on odd ticks, m (the even gate) on even ticks.
   Rolling into a shut gate bounces like a wall. An open gate is grass.
 - Water (~): the ball is lost. Sand (:): costs 3 more power (so the ball often stops in it).
 - Cup (O): drops in if the ball arrives with LIP power or less left; faster than that it lips out and keeps rolling.
