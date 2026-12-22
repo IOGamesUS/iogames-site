@@ -9,7 +9,7 @@ API = "https://script.google.com/macros/s/AKfycbzxlJIAAwQbGZ2rSdf8uBiRgskIYVQDvI
 ns = {"__name__": "x", "sys": sys, "__file__": os.path.join(here, "home", "build.py")}
 src = open(os.path.join(here, "home", "build.py")).read().split("wordmark = ")[0].replace("OUT = sys.argv[1]", "OUT=None")
 exec(src, ns)
-title = ns["word_svg"]({"wordtangle": "WORDTANGLE", "pemdash": "PEMDASH", "meld": "RUMMY RUN", "crazypath": "CRAZY PATH", "pokerrows": "POKER ROWS", "nextinline": "NEXT IN LINE", "scales": "SCALES", "assist": "ASSIST"}[game], "title", "#f2c14e", "#7a4a1c", {"wordtangle": "WordTangle", "pemdash": "Pemdash", "meld": "Rummy Run", "crazypath": "Crazy Path", "pokerrows": "Poker Rows", "nextinline": "Next in Line", "scales": "Scales", "assist": "Assist"}[game])
+title = ns["word_svg"]({"wordtangle": "WORDTANGLE", "pemdash": "PEMDASH", "meld": "RUMMY RUN", "crazypath": "CRAZY PATH", "pokerrows": "POKER ROWS", "nextinline": "NEXT IN LINE", "scales": "SCALES", "floginim": "FLOGINIM", "assist": "ASSIST"}[game], "title", "#f2c14e", "#7a4a1c", {"wordtangle": "WordTangle", "pemdash": "Pemdash", "meld": "Rummy Run", "crazypath": "Crazy Path", "pokerrows": "Poker Rows", "nextinline": "Next in Line", "scales": "Scales", "assist": "Assist", "floginim": "Floginim"}[game])
 title = theme.recolor_svg(title)
 def themed(h, link):
     """light/dark look, and the mode toggle next to the header link"""
@@ -39,12 +39,13 @@ LIVE_GAMES = [g for g in [
     {"id": "nextinline", "name": "Next in Line", "key": "iogames-nl"},
     {"id": "scales", "name": "Scales", "key": "iogames-sc"},
     {"id": "assist", "name": "Assist", "key": "iogames-as"},
+    {"id": "floginim", "name": "Floginim", "key": "iogames-fg"},
 ] if os.path.exists(os.path.join(root, g["id"], "index.html")) or g["id"] == game]
 # report finish time with each result, so players can be ranked by score, then time
 html = html.replace("result: st, score:", "result: st, secs: Math.round(S.elapsed / 1000), score:")
 # header link goes back to the puzzle list on the home page
 html = themed(html, '<a class="home" href="/#daily">&lsaquo; All puzzles</a>')
-after = open(os.path.join(here, "after.js")).read().replace("{{API}}", API).replace("{{GAME}}", game).replace("{{GAMES}}", json.dumps(LIVE_GAMES)).replace("{{KEY}}", {"wordtangle": "iogames-wt", "pemdash": "iogames-pz", "meld": "iogames-md", "crazypath": "iogames-cp", "pokerrows": "iogames-pr", "nextinline": "iogames-nl", "scales": "iogames-sc", "assist": "iogames-as"}[game])
+after = open(os.path.join(here, "after.js")).read().replace("{{API}}", API).replace("{{GAME}}", game).replace("{{GAMES}}", json.dumps(LIVE_GAMES)).replace("{{KEY}}", {"wordtangle": "iogames-wt", "pemdash": "iogames-pz", "meld": "iogames-md", "crazypath": "iogames-cp", "pokerrows": "iogames-pr", "nextinline": "iogames-nl", "scales": "iogames-sc", "assist": "iogames-as", "floginim": "iogames-fg"}[game])
 html = html.replace("</body>", "<script>\n" + after + "</script>\n</body>", 1)
 # archive: ?p=<n> opens an earlier puzzle. Past puzzles are counted for that puzzle's leaderboard
 # but never touch the player's streak or stats, and never move the daily queue (the counter only advances on today's puzzle).

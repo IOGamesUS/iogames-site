@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Floginim</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Floginim: a daily mini golf puzzle from IO Games. Build the hole so one putt drops in the cup.">
+<meta name="theme-color" content="#14111f">
+{{ROBOTS}}
+<link rel="icon" href="{{FAVICON}}">
+<style>
+/* Layout: one phone-width column. Header, the course (a grid green with the ball on top), the piece tray, actions, rules. */
+:root {
+  --bg: #14111f; --panel: #1d1930; --cell: #262040; --edge: #3a3352; --ink: #ece6d6; --muted: #a59fb8;
+  --gold: #f2c14e; --ember: #e8604c; --teal: #5fbfb2; --shadow: #0a0812;
+  --grass: #5cb85c; --grass2: #53ad53; --rail: #8a5a2b; --rail2: #6b4320; --water: #2f7fd1; --sand: #e9cf8e;
+  --piece: #ff5b3a; --boost: #ffd23f;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+svg { display: block; }
+.title { image-rendering: pixelated; height: 20px; width: auto; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+.wrap { max-width: 520px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px 32px; display: grid; gap: 14px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.top a.home { font: 600 .75rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); text-decoration: none; }
+.meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; font: .8125rem/1.3 var(--mono); color: var(--muted); }
+.meta .clock { color: var(--ink); font-variant-numeric: tabular-nums; font-size: 1.125rem; font-weight: 700; }
+.proto { display: flex; align-items: center; gap: 8px; }
+.proto button { min-width: 36px; min-height: 32px; background: var(--panel); border: 2px solid var(--edge); color: var(--ink); cursor: pointer; }
+.proto button:disabled { opacity: .35; cursor: default; }
+details.how { background: var(--panel); border: 2px solid var(--edge); padding: 10px 14px; }
+details.how summary { cursor: pointer; font: 600 .8125rem/1.4 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
+details.how ul { margin: 10px 0 2px; padding-left: 18px; display: grid; gap: 6px; font-size: .9375rem; }
+details.how .ic { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -4px; border-radius: 3px; overflow: hidden; }
+details.how .ic svg { width: 100%; height: 100%; }
+
+/* the course: a grid of grass squares inside wooden rails; trail and ball are layers on top */
+.course-wrap { display: flex; justify-content: center; }
+.course { position: relative; display: grid; border: 7px solid var(--rail); border-radius: 10px; box-shadow: 0 0 0 3px var(--shadow), 5px 5px 0 3px var(--shadow); touch-action: manipulation; user-select: none; -webkit-user-select: none; overflow: hidden; background: var(--grass); }
+.sq { position: relative; width: var(--s); height: var(--s); background: var(--grass); padding: 0; border: 0; cursor: pointer; }
+.sq.alt { background: var(--grass2); }
+.sq svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sq.wall { background: var(--rail); box-shadow: inset 0 -4px 0 var(--rail2), inset 0 0 0 1px rgba(0,0,0,.25); cursor: default; }
+.sq.water { background: var(--water); cursor: default; }
+.sq.sand { background: var(--sand); cursor: default; }
+.sq.open:hover { box-shadow: inset 0 0 0 3px rgba(255,255,255,.55); }
+.sq.armed { box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); }
+.sq.locked::after { content: ""; position: absolute; right: 3px; top: 3px; width: 9px; height: 9px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--shadow); }
+.mill .blades { transform-origin: 5px 5px; transition: transform var(--mt, 200ms) ease; }
+.trail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+.trail polyline { fill: none; stroke: #fff; stroke-width: .09; stroke-dasharray: .18 .14; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+.trail.old polyline { opacity: .35; }
+.ball { position: absolute; left: 0; top: 0; width: var(--s); height: var(--s); display: grid; place-items: center; pointer-events: none; z-index: 2; transition: transform var(--t, 0ms) linear; }
+.ball i { width: 40%; height: 40%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 35%, #e6e6e6 60%, #bdbdbd 100%); box-shadow: 0 3px 0 rgba(0,0,0,.3); transition: transform var(--t, 0ms) ease, opacity 300ms ease; }
+.ball.air i { transform: scale(1.45); box-shadow: 0 10px 6px rgba(0,0,0,.25); }
+.ball.sunk i { transform: scale(.35); opacity: .2; }
+.ball.splash i { transform: scale(.2); opacity: 0; }
+
+.status { display: flex; justify-content: space-between; align-items: center; gap: 10px; font: .8125rem/1.4 var(--mono); color: var(--muted); }
+.status b { color: var(--ink); }
+.tray { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; min-height: 56px; }
+.chip { width: 52px; height: 52px; padding: 4px; border-radius: 8px; background: var(--grass); border: 3px solid var(--shadow); box-shadow: 3px 3px 0 var(--shadow); cursor: pointer; }
+.chip svg { width: 100%; height: 100%; }
+.chip.sel { outline: 3px solid var(--gold); outline-offset: 2px; transform: translateY(-2px); }
+.chip.used { opacity: .25; box-shadow: none; }
+.chip:disabled { cursor: default; }
+.tray-note { margin: 0; text-align: center; font: .75rem/1.4 var(--mono); color: var(--muted); }
+
+.actions { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.btn-s { min-height: 44px; padding: 6px 14px; background: var(--cell); border: 2px solid var(--edge); color: var(--gold); font: 700 .75rem/1.2 var(--mono); letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+.btn-s:disabled { color: var(--muted); opacity: .5; cursor: default; }
+.msg { min-height: 1.4em; margin: 0; text-align: center; font: .875rem/1.4 var(--mono); color: var(--muted); }
+.msg.bad { color: var(--ember); }
+.msg.good { color: var(--gold); }
+.go {
+  flex: 1; min-height: 48px;
+  font: 700 .9375rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase;
+  color: var(--btn-ink); background: var(--btn); border: 3px solid var(--shadow);
+  box-shadow: inset -3px -3px 0 rgba(0,0,0,.25), inset 3px 3px 0 rgba(255,255,255,.35), 4px 4px 0 var(--shadow);
+  cursor: pointer;
+}
+.go:disabled { opacity: .55; cursor: default; }
+.go.alt { background: var(--ink); }
+.result { background: var(--panel); border: 3px solid var(--edge); box-shadow: 6px 6px 0 var(--shadow); padding: 18px 16px; display: grid; gap: 12px; }
+.result h2 { margin: 0; font: 700 1.125rem/1.3 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--gold); }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
+.stats b { display: block; font: 700 1.375rem/1.2 var(--mono); font-variant-numeric: tabular-nums; }
+.stats span { font: .6875rem/1.3 var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.share-pre { margin: 0; padding: 10px; background: var(--bg); border: 2px solid var(--edge); font: .875rem/1.35 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.row2 { display: flex; flex-wrap: wrap; gap: 10px; }
+.row2 .go { flex: 1 1 140px; }
+footer { font: .75rem/1.5 var(--mono); color: var(--muted); text-align: center; }
+footer a { color: var(--gold); text-underline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .ball, .ball i, .mill .blades { transition: none; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <h1 style="margin:0">{{TITLE_SVG}}</h1>
+    <a class="home" href="/">IO Games</a>
+  </header>
+
+  <div class="meta">
+    <div class="proto" id="proto" aria-label="Puzzle picker">
+      <button id="prev" type="button" aria-label="Previous puzzle">&lsaquo;</button>
+      <span id="pnum">#1</span>
+      <button id="next" type="button" aria-label="Next puzzle">&rsaquo;</button>
+    </div>
+    <span id="shape"></span>
+    <span class="clock" id="clock" aria-label="Time">0:00</span>
+  </div>
+
+  <details class="how" id="how">
+    <summary>How to play</summary>
+    <ul>
+      <li>Mini golf, backwards: the putt is already decided. The ball always leaves the <b>tee</b> the same way, with the power shown on it. You build the hole.</li>
+      <li>Tap a piece in your tray, then tap open grass to place it. Tap a placed piece to pick it back up. Then tap <b>Putt</b> and watch.</li>
+      <li><span class="ic" data-ic="/"></span> <span class="ic" data-ic="\"></span> <b>Bumpers</b> turn the ball. <span class="ic" data-ic=">"></span> <b>Boosters</b> send it their way with extra power. <span class="ic" data-ic="J"></span> A <b>ramp</b> jumps it over the next square. Wooden bumpers on the course work the same way but can't move.</li>
+      <li>Every square rolled costs 1 power, <span class="ic" data-ic=":"></span> <b>sand</b> costs 3 more, and walls bounce the ball back. <span class="ic" data-ic="~"></span> <b>Water</b> sinks it.</li>
+      <li><span class="ic" data-ic="w"></span> <b>Windmills</b> turn once for every square the ball rolls. Blades straight up and across block the way; blades on a slant let it through.</li>
+      <li>The ball drops in the <b>cup</b> only if it's going slow enough (4 power or less). Faster than that, it lips out and keeps rolling.</li>
+      <li>Each putt is a stroke; par is 2. A hint locks one piece into place and costs a stroke. Every puzzle has exactly one answer, and you'll need every piece.</li>
+    </ul>
+  </details>
+
+  <div class="course-wrap"><div class="course" id="course" role="grid" aria-label="Course"></div></div>
+
+  <div id="play" style="display:grid;gap:12px">
+    <div class="status">
+      <span>Putts <b id="putts">0</b> &middot; Par 2</span>
+      <span id="hintsLine"></span>
+    </div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+    <div class="tray" id="tray" role="group" aria-label="Your pieces"></div>
+    <div class="actions">
+      <button class="go" id="putt" type="button">Putt</button>
+    </div>
+    <div class="actions">
+      <button class="btn-s" id="clear" type="button">Pick up all</button>
+      <button class="btn-s" id="hint" type="button">Hint +1</button>
+    </div>
+  </div>
+
+  <section class="result" id="result" hidden>
+    <h2 id="rhead">Sunk it!</h2>
+    <div id="rline"></div>
+    <div class="stats" id="stats"></div>
+    <pre class="share-pre" id="sharePre"></pre>
+    <div class="row2">
+      <button class="go" id="share" type="button">Copy result</button>
+      <button class="go alt" id="again" type="button">Reset puzzle</button>
+    </div>
+  </section>
+
+  <footer>Floginim prototype by IO Games, the makers of <a href="https://play.iogames.us">Rummycraft</a>. Your progress stays on this device.</footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var GAME = "floginim", LIVE = {{LIVE}}, API = "{{API}}";
+  var KEY = "iogames-fg";
+  var LIP = 4, BOOST = 4, MAXT = 160;
+  function report(st) {
+    if (!LIVE || !API) return;
+    try { fetch(API, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ game: GAME, puzzle: P.id, result: st, score: S.checks + S.hints }) }).catch(function () {}); } catch (e) {}
+  }
+  function dec(s) {
+    var b = atob(s), o = "";
+    for (var i = 0; i < b.length; i++) o += String.fromCharCode(b.charCodeAt(i) ^ KEY.charCodeAt(i % KEY.length));
+    return JSON.parse(o);
+  }
+  var PUZZLES = dec("{{DATA}}");
+  var DIR = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] };
+  var ARROWS = { "^": [0, -1], "v": [0, 1], "<": [-1, 0], ">": [1, 0] };
+  var NAME = { "/": "bumper", "\\": "bumper", "^": "booster, up", "v": "booster, down", "<": "booster, left", ">": "booster, right", "J": "ramp" };
+  function store(k, v) { try { if (v === undefined) { var r = localStorage.getItem(k); return r ? JSON.parse(r) : null; } localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
+  function $(id) { return document.getElementById(id); }
+
+  /* drawings, 10 x 10 */
+  function bumper(code, color) {
+    var a = code === "/" || code === "F" ? "1.6,8.4 8.4,1.6" : "1.6,1.6 8.4,8.4";
+    return '<svg viewBox="0 0 10 10" aria-hidden="true"><polyline points="' + a + '" stroke="#0a0812" stroke-width="2.6" stroke-linecap="round"/><polyline points="' + a + '" stroke="' + color + '" stroke-width="1.6" stroke-linecap="round"/></svg>';
+  }
+  function booster(code) {
+    var rot = { "^": 0, ">": 90, "v": 180, "<": 270 }[code];
+    return '<svg viewBox="0 0 10 10" aria-hidden="true"><rect x="1.2" y="1.2" width="7.6" height="7.6" rx="1.4" fill="var(--boost)" stroke="#0a0812" stroke-width=".7"/>' +
+      '<g transform="rotate(' + rot + ' 5 5)" fill="none" stroke="#0a0812" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,5.2 5,3.2 7,5.2"/><polyline points="3,7.4 5,5.4 7,7.4"/></g></svg>';
+  }
+  var RAMP = '<svg viewBox="0 0 10 10" aria-hidden="true"><polygon points="1.3,8.2 8.7,8.2 8.7,3" fill="var(--piece)" stroke="#0a0812" stroke-width=".7" stroke-linejoin="round"/><line x1="3" y1="7.2" x2="7.8" y2="4.2" stroke="#fff" stroke-width=".5" opacity=".7"/></svg>';
+  var CUP = '<svg viewBox="0 0 10 10" aria-hidden="true"><ellipse cx="5" cy="6.6" rx="2.3" ry="1.5" fill="#0a0812"/><line x1="5.6" y1="6.3" x2="5.6" y2="1.2" stroke="#f4f4f4" stroke-width=".45"/><polygon points="5.8,1.2 8.6,2.1 5.8,3" fill="#e8343f"/></svg>';
+  var WATER = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 4c1-.8 2-.8 3 0s2 .8 3 0M2.5 7c1-.8 2-.8 3 0s2 .8 3 0" fill="none" stroke="#fff" stroke-width=".55" stroke-linecap="round" opacity=".6"/></svg>';
+  var SAND = '<svg viewBox="0 0 10 10" aria-hidden="true"><g fill="#b98f3e"><circle cx="2.5" cy="3" r=".45"/><circle cx="6.5" cy="2.4" r=".4"/><circle cx="4.5" cy="5.4" r=".45"/><circle cx="7.6" cy="6.8" r=".4"/><circle cx="2.8" cy="7.6" r=".4"/></g></svg>';
+  function mill(tickState) {
+    /* blocked: blades upright (+); open: blades slanted (x) */
+    return '<svg viewBox="0 0 10 10" aria-hidden="true" class="mill"><circle cx="5" cy="5" r="3.9" fill="#d9c7a0" stroke="#0a0812" stroke-width=".5"/><g class="blades" style="transform: rotate(' + (tickState ? 45 : 0) + 'deg)">' +
+      '<rect x="4.4" y=".4" width="1.2" height="9.2" rx=".5" fill="#fbfaf6" stroke="#0a0812" stroke-width=".45"/><rect x=".4" y="4.4" width="9.2" height="1.2" rx=".5" fill="#fbfaf6" stroke="#0a0812" stroke-width=".45"/></g>' +
+      '<circle cx="5" cy="5" r="1" fill="#e8343f" stroke="#0a0812" stroke-width=".4"/></svg>';
+  }
+  function tee(d, power) {
+    var rot = { U: 0, R: 90, D: 180, L: 270 }[d];
+    return '<svg viewBox="0 0 10 10" aria-hidden="true"><g transform="rotate(' + rot + ' 5 5)"><polygon points="5,.6 6.6,2.6 3.4,2.6" fill="#fff" stroke="#0a0812" stroke-width=".35"/></g>' +
+      '<rect x="5.7" y="6.9" width="4" height="2.8" rx=".8" fill="#0a0812"/><text x="7.7" y="8.95" text-anchor="middle" font-size="2.2" font-weight="800" fill="#fff" font-family="system-ui, sans-serif">' + power + "</text></svg>";
+  }
+  function pieceSvg(code) {
+    if (code === "/" || code === "\\") return bumper(code, "var(--piece)");
+    if (code === "F" || code === "B") return bumper(code === "F" ? "/" : "\\", "var(--rail)");
+    if (ARROWS[code]) return booster(code);
+    if (code === "J") return RAMP;
+    return "";
+  }
+
+  var P, S, idx, last = 0, H, W, size, busy = false, sel = null, lastPath = null;
+  function cellAt(x, y, pieces) {
+    if (x < 0 || y < 0 || x >= W || y >= H) return "#";
+    return pieces[x + "," + y] || P.rows[y][x];
+  }
+  function blockedCell(c, t) { return c === "#" || (c === "w" && t % 2 === 0) || (c === "m" && t % 2 === 1); }
+  /* the same rules as the generator; returns every tick for the animation */
+  function sim(pieces) {
+    var x = P.tee[0], y = P.tee[1], d = DIR[P.dir], dx = d[0], dy = d[1], t = 0, p = P.power;
+    var path = [{ x: x, y: y, ev: "start", p: p, t: 0 }], lipped = false;
+    while (t < MAXT) {
+      var here = cellAt(x, y, pieces);
+      var jump = here === "J" && path[path.length - 1].ev !== "bounce";
+      var step = jump ? 2 : 1, nx = x + dx * step, ny = y + dy * step;
+      t++;
+      var c = cellAt(nx, ny, pieces);
+      if (blockedCell(c, t)) {
+        dx = -dx; dy = -dy; p--;
+        path.push({ x: x, y: y, ev: "bounce", p: p, t: t, bx: dx, by: dy });
+        if (p <= 0) return { res: "short", path: path, lipped: lipped };
+        continue;
+      }
+      x = nx; y = ny; p--;
+      var ev = jump ? "jump" : "roll";
+      if (c === "~") { path.push({ x: x, y: y, ev: "water", p: p, t: t }); return { res: "water", path: path, lipped: lipped }; }
+      if (c === ":") p -= 3;
+      if (c === "O") {
+        if (p <= LIP) { path.push({ x: x, y: y, ev: "sunk", p: p, t: t }); return { res: "sunk", path: path, lipped: lipped }; }
+        ev = "lip"; lipped = true;
+      }
+      if (c === "/" || c === "F") { var a = dx; dx = -dy; dy = -a; }
+      else if (c === "\\" || c === "B") { var b2 = dx; dx = dy; dy = b2; }
+      else if (ARROWS[c]) { dx = ARROWS[c][0]; dy = ARROWS[c][1]; p += BOOST; }
+      path.push({ x: x, y: y, ev: ev, p: p, t: t });
+      if (p <= 0) return { res: "short", path: path, lipped: lipped };
+    }
+    return { res: "loop", path: path, lipped: lipped };
+  }
+
+  function fresh() { return { place: P.tray.map(function () { return null; }), locked: P.tray.map(function () { return false; }), checks: 0, hints: 0, elapsed: 0, started: false, status: "playing" }; }
+  function save() { store(KEY + ":p:" + P.id, S); }
+  function load(i) {
+    idx = i; P = PUZZLES[i]; H = P.rows.length; W = P.rows[0].length;
+    S = store(KEY + ":p:" + P.id) || fresh();
+    if (!S.place || S.place.length !== P.tray.length) S = fresh();
+    store(KEY + ":last", P.id);
+    sel = null; lastPath = null;
+    $("pnum").textContent = "#" + P.id;
+    $("prev").disabled = i === 0; $("next").disabled = i === PUZZLES.length - 1;
+    $("shape").textContent = P.tray.length + " pieces · power " + P.power;
+    build(); msg(""); render();
+  }
+  function start0() { if (!S.started && S.status === "playing") { S.started = true; last = Date.now(); save(); } }
+  function pieces() { var o = {}; S.place.forEach(function (q, i) { if (q) o[q[0] + "," + q[1]] = P.tray[i]; }); return o; }
+  function pieceAt(x, y) { for (var i = 0; i < S.place.length; i++) { var q = S.place[i]; if (q && q[0] === x && q[1] === y) return i; } return -1; }
+  function isOpen(x, y) { return P.rows[y][x] === "."; }
+
+  function build() {
+    var co = $("course"); co.innerHTML = "";
+    var avail = Math.min(document.documentElement.clientWidth, 520) - 32 - 20;
+    size = Math.max(34, Math.min(56, Math.floor(avail / W)));
+    co.style.gridTemplateColumns = "repeat(" + W + ", " + size + "px)";
+    co.style.setProperty("--s", size + "px");
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "sq"; b.dataset.x = x; b.dataset.y = y;
+      b.addEventListener("click", tapSquare); co.appendChild(b);
+    }
+    var tr = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    tr.setAttribute("class", "trail"); tr.setAttribute("viewBox", "0 0 " + W + " " + H); tr.setAttribute("preserveAspectRatio", "none"); tr.id = "trail";
+    tr.innerHTML = "<polyline points=''/>"; co.appendChild(tr);
+    var ball = document.createElement("div"); ball.className = "ball"; ball.id = "ball"; ball.innerHTML = "<i></i>"; co.appendChild(ball);
+  }
+  function placeBall(x, y, ms) {
+    var b = $("ball"); b.style.setProperty("--t", (ms || 0) + "ms");
+    b.style.transform = "translate(" + x * size + "px, " + y * size + "px)";
+  }
+  function setMills(t) {
+    document.querySelectorAll("#course .sq[data-mill]").forEach(function (el) {
+      var c = el.dataset.mill, blocked = blockedCell(c, t);
+      var g = el.querySelector(".blades"); if (g) g.style.transform = "rotate(" + (blocked ? 0 : 45) + "deg)";
+    });
+  }
+
+  function render() {
+    var playing = S.status === "playing", pc = pieces();
+    var armed = sel !== null && playing && !busy;
+    $("course").querySelectorAll(".sq").forEach(function (el) {
+      var x = +el.dataset.x, y = +el.dataset.y, c = P.rows[y][x], cls = "sq" + ((x + y) % 2 ? " alt" : ""), html = "", label = "grass";
+      var pi = pieceAt(x, y);
+      el.removeAttribute("data-mill");
+      if (c === "#") { cls += " wall"; label = "wall"; }
+      else if (c === "~") { cls += " water"; html = WATER; label = "water"; }
+      else if (c === ":") { cls += " sand"; html = SAND; label = "sand"; }
+      else if (c === "O") { html = CUP; label = "cup"; }
+      else if (c === "S") { html = tee(P.dir, P.power); label = "tee, putt goes " + { U: "up", D: "down", L: "left", R: "right" }[P.dir] + " with power " + P.power; }
+      else if (c === "w" || c === "m") { html = mill(c === "m"); el.dataset.mill = c; label = "windmill, " + (c === "w" ? "open on the first square rolled" : "blocked on the first square rolled"); }
+      else if (c === "F" || c === "B") { html = pieceSvg(c); label = "fixed bumper"; }
+      if (pi >= 0) { html = pieceSvg(P.tray[pi]); label = NAME[P.tray[pi]] + (S.locked[pi] ? ", locked by a hint" : ", placed"); if (S.locked[pi]) cls += " locked"; }
+      if (c === "." && pi < 0 && playing) cls += " open" + (armed ? " armed" : "");
+      el.className = cls; el.innerHTML = html;
+      el.setAttribute("aria-label", "Row " + (y + 1) + ", column " + (x + 1) + ": " + label);
+    });
+    var tray = $("tray"); tray.innerHTML = "";
+    P.tray.forEach(function (code, i) {
+      var b = document.createElement("button"); b.type = "button";
+      b.className = "chip" + (S.place[i] ? " used" : "") + (sel === i ? " sel" : "");
+      b.innerHTML = pieceSvg(code);
+      b.setAttribute("aria-label", NAME[code] + (S.place[i] ? ", on the course" : ", in your tray"));
+      b.setAttribute("aria-pressed", String(sel === i));
+      b.disabled = !playing || busy || S.locked[i];
+      b.addEventListener("click", function () { tapChip(i); });
+      tray.appendChild(b);
+    });
+    var tr = $("trail");
+    if (tr) tr.querySelector("polyline").setAttribute("points", lastPath ? lastPath.map(function (s) { return (s.x + .5) + "," + (s.y + .5); }).join(" ") : "");
+    if (!busy) { setMills(0); var end = S.status === "solved" ? cupPos() : P.tee; placeBall(end[0], end[1], 0); $("ball").className = "ball" + (S.status === "solved" ? " sunk" : ""); }
+    $("putts").textContent = S.checks;
+    $("hintsLine").innerHTML = S.hints ? "Hints <b>" + S.hints + "</b>" : "";
+    $("putt").disabled = !playing || busy;
+    $("clear").disabled = !playing || busy || !S.place.some(function (q, i) { return q && !S.locked[i]; });
+    $("hint").disabled = !playing || busy;
+    $("clock").textContent = fmt(S.elapsed);
+    $("play").hidden = !playing; $("result").hidden = playing;
+    if (!playing) {
+      var strokes = S.checks + S.hints;
+      $("rhead").textContent = S.checks === 1 && !S.hints ? "Hole in one!" : "Sunk it!";
+      $("rline").textContent = strokes + (strokes === 1 ? " stroke" : " strokes") + " (" + S.checks + (S.checks === 1 ? " putt" : " putts") + (S.hints ? " + " + S.hints + (S.hints === 1 ? " hint" : " hints") : "") + ") on a par 2, in " + fmt(S.elapsed) + ".";
+      var st2 = store(KEY + ":stats") || { played: 0, solved: 0, streak: 0, best: 0 };
+      $("stats").innerHTML = '<div><b>' + st2.played + '</b><span>Played</span></div><div><b>' + strokes + '</b><span>Strokes</span></div><div><b>' + st2.streak + '</b><span>Streak</span></div><div><b>' + st2.best + '</b><span>Best</span></div>';
+      $("sharePre").textContent = shareText();
+    }
+  }
+  function cupPos() { for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) if (P.rows[y][x] === "O") return [x, y]; return P.tee; }
+
+  function tapChip(i) {
+    if (S.status !== "playing" || busy || S.locked[i]) return;
+    if (S.place[i]) { S.place[i] = null; sel = i; fade(); save(); }
+    else sel = sel === i ? null : i;
+    msg(sel !== null ? "Now tap open grass to place it." : ""); render();
+  }
+  function tapSquare(e) {
+    if (S.status !== "playing" || busy) return;
+    var x = +e.currentTarget.dataset.x, y = +e.currentTarget.dataset.y, pi = pieceAt(x, y);
+    if (pi >= 0) {
+      if (S.locked[pi]) { msg("A hint locked that piece in place."); return; }
+      S.place[pi] = null; fade();
+      if (sel === null) { sel = pi; msg("Picked up. Tap open grass to place it, or tap it in the tray to keep it there."); }
+      else { S.place[sel] = [x, y]; sel = pi; msg("Swapped. Tap open grass for the piece you picked up."); }
+      save(); render(); return;
+    }
+    if (sel === null) {
+      var next = S.place.indexOf(null);
+      if (isOpen(x, y) && next >= 0) msg("Pick a piece from your tray first."); else msg("");
+      return;
+    }
+    if (!isOpen(x, y)) { msg("Pieces go on open grass."); return; }
+    S.place[sel] = [x, y];
+    var nxt = -1; for (var i = 0; i < S.place.length; i++) if (!S.place[i] && !S.locked[i]) { nxt = i; break; }
+    sel = nxt >= 0 ? nxt : null; fade();
+    msg(sel !== null ? "Placed. Next piece selected." : "All pieces placed. Putt when ready.");
+    save(); render();
+  }
+  function fade() { var tr = $("trail"); if (tr) tr.classList.add("old"); }
+  function clearAll() {
+    if (S.status !== "playing" || busy) return;
+    S.place = S.place.map(function (q, i) { return S.locked[i] ? q : null; }); sel = null; fade(); msg(""); save(); render();
+  }
+
+  var WHY = { water: "Splash. The ball went in the water.", short: "Out of power. The ball came up short.", loop: "The ball never settled. Try another layout." };
+  function putt() {
+    if (S.status !== "playing" || busy) return;
+    start0();
+    S.checks++; sel = null; save();
+    var r = sim(pieces());
+    busy = true; lastPath = [r.path[0]];
+    var tr = $("trail"); tr.classList.remove("old");
+    msg(""); render();
+    var b = $("ball"); b.className = "ball";
+    placeBall(P.tee[0], P.tee[1], 0);
+    var i = 1;
+    function step() {
+      if (i >= r.path.length) { return done(); }
+      var s = r.path[i], prev = r.path[i - 1];
+      var ms = Math.round(70 + 240 / (prev.p + 1));
+      setMills(s.t);
+      if (s.ev === "bounce") {
+        /* nudge toward the obstacle and back */
+        placeBall(s.x - s.bx * .3, s.y - s.by * .3, ms / 2);
+        setTimeout(function () { placeBall(s.x, s.y, ms / 2); }, ms / 2);
+      } else {
+        b.classList.toggle("air", s.ev === "jump");
+        placeBall(s.x, s.y, ms);
+      }
+      lastPath.push(s);
+      tr.querySelector("polyline").setAttribute("points", lastPath.map(function (q) { return (q.x + .5) + "," + (q.y + .5); }).join(" "));
+      i++;
+      setTimeout(step, ms);
+    }
+    function done() {
+      b.classList.remove("air");
+      var endEv = r.path[r.path.length - 1].ev;
+      if (r.res === "sunk") { b.classList.add("sunk"); setTimeout(function () { busy = false; finish(); }, 450); return; }
+      if (endEv === "water") b.classList.add("splash");
+      msg((WHY[r.res] || "") + (r.lipped ? " It also lipped out of the cup: too fast." : "") + (S.place.indexOf(null) >= 0 ? " You still have pieces in your tray." : ""), "bad");
+      setTimeout(function () { busy = false; save(); render(); }, 700);
+    }
+    setTimeout(step, 120);
+  }
+  function hint() {
+    if (S.status !== "playing" || busy) return;
+    var pc = pieces(), target = null;
+    for (var k = 0; k < P.sol.length; k++) { var s = P.sol[k]; if (pc[s[0] + "," + s[1]] !== s[2]) { target = s; break; } }
+    if (!target) {
+      /* every answer piece is down: anything extra is in the way */
+      var extra = -1; S.place.forEach(function (q, i) { if (q && !S.locked[i] && !P.sol.some(function (s) { return s[0] === q[0] && s[1] === q[1] && s[2] === P.tray[i]; })) extra = i; });
+      if (extra >= 0) { S.place[extra] = null; msg("Hint: that piece isn't needed where it was.", "good"); }
+      else { msg("Everything is in the right spot. Putt!", "good"); return; }
+    } else {
+      var tx = target[0], ty = target[1], code = target[2];
+      var occ = pieceAt(tx, ty); if (occ >= 0) S.place[occ] = null;
+      var use = -1;
+      for (var i = 0; i < P.tray.length; i++) if (P.tray[i] === code && !S.locked[i] && !S.place[i]) { use = i; break; }
+      if (use < 0) for (var j = 0; j < P.tray.length; j++) if (P.tray[j] === code && !S.locked[j]) { use = j; break; }
+      S.place[use] = [tx, ty]; S.locked[use] = true;
+      msg("Hint: one piece is locked in place (+1).", "good");
+    }
+    start0(); S.hints++; sel = null; fade(); save(); render();
+  }
+  function finish() {
+    S.status = "solved";
+    if (!S.counted) {
+      S.counted = true; report("solved");
+      var st = store(KEY + ":stats") || { played: 0, solved: 0, streak: 0, best: 0, lastId: null };
+      st.played++; st.solved++;
+      st.streak = st.lastId === P.id - 1 ? st.streak + 1 : 1; st.best = Math.max(st.best, st.streak);
+      st.lastId = P.id; store(KEY + ":stats", st);
+    }
+    msg(""); save(); render();
+  }
+  function fmt(ms) { var t = Math.floor(ms / 1000), m = Math.floor(t / 60), s = t % 60; return m + ":" + (s < 10 ? "0" : "") + s; }
+  function shareText() {
+    var strokes = S.checks + S.hints, line = S.checks === 1 && !S.hints ? "Hole in one!" : strokes + " strokes (par 2)";
+    return "Floginim #" + P.id + " ⛳ " + line + "\n" + fmt(S.elapsed) + (S.hints ? ", " + S.hints + (S.hints === 1 ? " hint" : " hints") : "") + "\niogames.us/floginim";
+  }
+  function msg(t, cls) { var m = $("msg"); m.textContent = t || ""; m.className = "msg" + (cls ? " " + cls : ""); }
+
+  function tick() {
+    if (S && S.started && S.status === "playing" && document.visibilityState === "visible") {
+      var now = Date.now(); if (last) S.elapsed += now - last; last = now;
+      $("clock").textContent = fmt(S.elapsed);
+      if ((S.elapsed / 1000 | 0) % 2 === 0) save();
+    } else last = Date.now();
+  }
+  document.addEventListener("visibilitychange", function () { last = Date.now(); if (S) save(); });
+  window.addEventListener("resize", function () { if (P && !busy) { build(); render(); } });
+  $("putt").addEventListener("click", putt);
+  $("clear").addEventListener("click", clearAll);
+  $("hint").addEventListener("click", hint);
+  $("prev").addEventListener("click", function () { if (idx > 0 && !busy) load(idx - 1); });
+  $("next").addEventListener("click", function () { if (idx < PUZZLES.length - 1 && !busy) load(idx + 1); });
+  $("again").addEventListener("click", function () { S = fresh(); save(); load(idx); });
+  $("share").addEventListener("click", function () {
+    var t = shareText(), b = $("share");
+    function done(ok) { b.textContent = ok ? "Copied" : "Select the text above to copy"; setTimeout(function () { b.textContent = "Copy result"; }, 2000); }
+    function fallback() { var r = document.createRange(); r.selectNodeContents($("sharePre")); var s = getSelection(); s.removeAllRanges(); s.addRange(r); done(false); }
+    try { navigator.clipboard.writeText(t).then(function () { done(true); }, fallback); } catch (e) { fallback(); }
+  });
+  /* little icons inside How to play */
+  document.querySelectorAll("#how .ic").forEach(function (el) {
+    var c = el.dataset.ic, h = c === "~" ? '<span style="display:block;width:100%;height:100%;background:var(--water)">' + WATER + "</span>" : c === ":" ? '<span style="display:block;width:100%;height:100%;background:var(--sand)">' + SAND + "</span>" : c === "w" ? mill(false) : pieceSvg(c);
+    el.innerHTML = h; el.style.background = "var(--grass)";
+  });
+  if (!store(KEY + ":seen")) { $("how").open = true; store(KEY + ":seen", 1); }
+  function indexOf(id) { for (var i = 0; i < PUZZLES.length; i++) if (PUZZLES[i].id === id) return i; return -1; }
+  if (LIVE) {
+    $("prev").hidden = true; $("next").hidden = true;
+    var known = store(KEY + ":current") || 1;
+    load(Math.max(0, indexOf(known)));
+    if (API) {
+      fetch(API).then(function (r) { return r.json(); }).then(function (d) {
+        var c = d && d[GAME] && d[GAME].current;
+        if (c && indexOf(c) >= 0) { store(KEY + ":current", c); if (c !== P.id) load(indexOf(c)); }
+      }).catch(function () {});
+    }
+  } else {
+    var lastId = store(KEY + ":last"), s0 = 0;
+    PUZZLES.forEach(function (p, i) { if (p.id === lastId) s0 = i; });
+    load(s0);
+  }
+  setInterval(tick, 250);
+})();
+</script>
+</body>
+</html>
