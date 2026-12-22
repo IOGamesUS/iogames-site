@@ -6,6 +6,16 @@
 <title>Scales</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Scales: a daily logic puzzle from IO Games. Read the balanced scales and work out how many shapes balance the last one.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="IO Games">
+<meta property="og:title" content="Scales: a daily puzzle from IO Games">
+<meta property="og:description" content="Scales: a daily logic puzzle from IO Games. Read the balanced scales and work out how many shapes balance the last one.">
+<meta property="og:url" content="https://iogames.us/scales/">
+<meta property="og:image" content="https://iogames.us/og/scales.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://iogames.us/og/scales.png">
 <meta name="theme-color" content="#e9eef2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1b30" media="(prefers-color-scheme: dark)">
 
@@ -190,7 +200,7 @@ dialog.howd::backdrop { background: rgba(5, 10, 20, .6); }
     </div>
   </section>
 
-  <footer>Scales by IO Games, the makers of <a href="https://play.iogames.us">Rummycraft</a>. Your progress stays on this device. Finished puzzles are counted anonymously (puzzle number, result and score only).</footer>
+  <footer>Scales by IO Games, the makers of <a href="https://play.iogames.us">Rummycraft</a>. Your progress stays on this device. Finished puzzles are counted anonymously (puzzle number, result, score and time), with a nickname only if you choose one.</footer>
 </main>
 
 <script>
@@ -200,7 +210,7 @@ dialog.howd::backdrop { background: rgba(5, 10, 20, .6); }
   var KEY = "iogames-sc";
   function report(st) {
     if (!LIVE || !API) return;
-    try { fetch(API, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ game: GAME, puzzle: P.id, result: st, secs: Math.round(S.elapsed / 1000), score: score() }) }).catch(function () {}); } catch (e) {}
+    try { fetch(API, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ game: GAME, puzzle: P.id, result: st, name: (function () { try { return localStorage.getItem("iogames-name") || ""; } catch (e) { return ""; } })(), secs: Math.round(S.elapsed / 1000), score: score() }) }).catch(function () {}); } catch (e) {}
   }
   function dec(s) {
     var b = atob(s), o = "";
@@ -506,6 +516,14 @@ dialog.howd::backdrop { background: rgba(5, 10, 20, .6); }
     '.iog-pastlist a.iog-here{border-color:var(--gold)}' +
     '.iog-after .iog-home{font:700 .8125rem/1.3 var(--mono);color:var(--gold);text-underline-offset:3px}' +
     '.iog-after .iog-next{display:flex;justify-content:center;align-items:center;min-height:48px;padding:8px 14px;background:var(--btn);color:var(--btn-ink);border:3px solid var(--shadow);font:700 .9375rem/1.2 var(--mono);text-decoration:none}' +
+    '.iog-name{display:grid;gap:8px;margin-top:6px;padding-top:12px;border-top:2px dashed var(--edge);font:.875rem/1.4 var(--body)}' +
+    '.iog-name b{color:var(--ink)}' +
+    '.iog-nform{display:flex;gap:8px}.iog-nform[hidden]{display:none}' +
+    '.iog-ninput{flex:1;min-width:0;min-height:44px;padding:8px 12px;font:16px var(--body);color:var(--ink);background:var(--panel);border:2px solid var(--edge);border-radius:8px}' +
+    '.iog-nform button,.iog-nchange{min-height:44px;padding:8px 16px;font:700 .875rem var(--body);color:var(--btn-ink);background:var(--btn);border:2px solid var(--shadow);border-radius:8px;cursor:pointer}' +
+    '.iog-nchange{min-height:36px;padding:4px 12px;justify-self:start;background:var(--cell);color:var(--ink);border-color:var(--edge)}' +
+    '.iog-nnote{font:.75rem/1.4 var(--body);color:var(--muted)}' +
+    '.iog-who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
     'details.iog-pastbox{margin-top:4px}details.iog-pastbox .iog-pastlist{margin:10px 0 0!important;padding:0!important}details.iog-pastbox p{margin:10px 0 0;font:.8125rem/1.45 var(--mono);color:var(--muted)}';
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
@@ -578,7 +596,42 @@ dialog.howd::backdrop { background: rgba(5, 10, 20, .6); }
     return a[1] > b[1];
   }
 
-  var asked = null;
+  /* nickname: optional, kept on this device and shown on leaderboards; the counter checks it again */
+  var NAMEKEY = "iogames-name";
+  function myName() { try { return localStorage.getItem(NAMEKEY) || ""; } catch (e) { return ""; } }
+  function cleanName(n) {
+    n = String(n || "").replace(/\s+/g, " ").trim();
+    return /^[A-Za-z0-9 ._'-]{2,16}$/.test(n) ? n : "";
+  }
+  function nameBox() {
+    if (!canName) return "";
+    var n = myName();
+    return '<div class="iog-name">' + (n
+      ? '<span>Playing as <b>' + esc(n) + '</b>.</span> <button type="button" class="iog-nchange">Change</button>'
+      : '<b>Put your name on the leaderboard</b>') +
+      '<form class="iog-nform"' + (n ? " hidden" : "") + '><input class="iog-ninput" maxlength="16" autocomplete="nickname" placeholder="Nickname" aria-label="Nickname" value="' + esc(n) + '">' +
+      '<button type="submit">Save</button></form>' +
+      '<span class="iog-nnote">Shown to other players on leaderboards. Leave it blank to stay anonymous.</span></div>';
+  }
+  function wireName(t, mine) {
+    var box = box0().querySelector(".iog-name"); if (!box) return;
+    var form = box.querySelector(".iog-nform"), input = box.querySelector(".iog-ninput"), ch = box.querySelector(".iog-nchange");
+    if (ch) ch.addEventListener("click", function () { form.hidden = false; ch.hidden = true; input.focus(); });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var raw = input.value, n = cleanName(raw);
+      if (raw.trim() && !n) { box.querySelector(".iog-nnote").textContent = "Use 2 to 16 letters, numbers, spaces or . _ ' -"; return; }
+      try { if (n) localStorage.setItem(NAMEKEY, n); else localStorage.removeItem(NAMEKEY); } catch (err) {}
+      /* put the name on the result this device already sent for this puzzle */
+      if (n && API) {
+        try { fetch(API, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ kind: "name", game: CUR, puzzle: t.id, score: mine[0] < 0 ? -1 : mine[0], secs: mine[1], name: n }) }).catch(function () {}); } catch (err) {}
+      }
+      asked = null; fillRank();
+    });
+  }
+  function box0() { return box; }
+
+  var asked = null, canName = false;
   function fillRank() {
     var t = shown(), S = t.S;
     if (!finished(S)) return;
@@ -594,13 +647,16 @@ dialog.howd::backdrop { background: rgba(5, 10, 20, .6); }
     setTimeout(function () {
       fetch(API + "?game=" + encodeURIComponent(CUR) + "&puzzle=" + t.id).then(function (r) { return r.json(); }).then(function (d) {
         var dist = d && d.results && d.results.dist;
+        /* nicknames need the counter version that stores them; until then the box stays hidden */
+        canName = !!(d && d.results && d.results.names);
         if (!dist) { txt.hidden = true; return; }
         var others = dist.slice(), own = -1;
-        for (var i = 0; i < others.length; i++) if (others[i][0] === mine[0] && Math.abs(others[i][1] - mine[1]) <= 1) { own = i; break; }
+        for (var i = 0; i < others.length; i++) if (others[i][0] === mine[0] && Math.abs(others[i][1] - mine[1]) <= 1 && (!others[i][2] || others[i][2] === myName())) { own = i; break; }
         if (own >= 0) others.splice(own, 1);
         var n = others.length;
         if (!n) {
-          txt.innerHTML = "<span>You're the first to finish " + (pastP ? "this puzzle" : "today's puzzle") + ". Check back later to see how you stack up.</span>";
+          txt.innerHTML = "<span>You're the first to finish " + (pastP ? "this puzzle" : "today's puzzle") + ". Check back later to see how you stack up.</span>" + nameBox();
+          wireName(t, mine);
           return;
         }
         var beat = others.filter(function (o) { return worse(o, mine); }).length;
@@ -622,13 +678,14 @@ dialog.howd::backdrop { background: rgba(5, 10, 20, .6); }
           var rank = 1 + all.filter(function (x) { return worse(e.r, x.r); }).length;
           if (k < TOP || e.you) {
             if (k >= TOP && e.you) rows += '<li class="iog-gap" aria-hidden="true"><span>&middot;&middot;&middot;</span></li>';
-            rows += '<li' + (e.you ? ' class="iog-you"' : "") + '><span class="iog-n">#' + rank + '</span><span>' + (e.you ? "You" : "Player") + '</span><span>' + scoreText(e.r[0], e.r[1]) + "</span></li>";
+            rows += '<li' + (e.you ? ' class="iog-you"' : "") + '><span class="iog-n">#' + rank + '</span><span class="iog-who">' + (e.you ? (myName() ? esc(myName()) + " (you)" : "You") : (e.r[2] ? esc(e.r[2]) : "Anonymous")) + '</span><span>' + scoreText(e.r[0], e.r[1]) + "</span></li>";
           }
         });
         txt.innerHTML = '<span class="iog-txt">' + line + '</span>' +
           (mine[0] >= 0 ? '<div class="iog-bar" role="img" aria-label="' + pct + ' percent"><i style="width:' + pct + '%"></i></div>' : "") +
           '<span class="iog-note">Leaderboard for puzzle #' + t.id + ": you're #" + myRank + " of " + (n + 1) + ". " + (TIME_ONLY ? "Fastest time wins." : "Fewer strokes wins, then the faster time.") + "</span>" +
-          '<ol class="iog-lb">' + rows + "</ol>";
+          '<ol class="iog-lb">' + rows + "</ol>" + nameBox();
+        wireName(t, mine);
       }).catch(function () { txt.hidden = true; });
     }, 1500);
   }

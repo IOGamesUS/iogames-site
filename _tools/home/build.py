@@ -244,12 +244,17 @@ html = f"""<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>IO Games</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="IO Games is an indie studio making card games. Play Rummycraft, a rummy roguelite, free in your browser.">
+<meta name="description" content="IO Games is an indie studio making daily puzzles and card games. Play quick original puzzles every day, and Rummycraft, a rummy roguelite, free in your browser.">
 <meta name="theme-color" content="#14111f">
 <meta property="og:title" content="IO Games">
-<meta property="og:description" content="An indie studio making card games. Play Rummycraft, a rummy roguelite.">
+<meta property="og:description" content="Quick original daily puzzles, the same one for everyone, plus Rummycraft, a rummy roguelite.">
 <meta property="og:url" content="https://iogames.us/">
 <meta property="og:type" content="website">
+<meta property="og:image" content="https://iogames.us/og/home.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://iogames.us/og/home.png">
 <link rel="icon" href="{favicon()}">
 <style>
 /* Layout: one narrow column, each section a framed dungeon panel, stacked top to bottom. */

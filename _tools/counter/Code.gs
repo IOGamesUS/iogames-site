@@ -4,7 +4,8 @@
  * moves each game to its next puzzle overnight, but only if the current puzzle was played.
  * Also answers "how did everyone else do on this puzzle" so players can see their percentile,
  * and how many puzzles each game had finished in the last 7 days, so the home page can feature the most played.
- * No names, emails, IP addresses or cookies are stored.
+ * No emails, IP addresses or cookies are stored. A player may choose a nickname to show on leaderboards;
+ * it is checked here (2 to 16 plain characters, no profanity) and kept with their results.
  */
 
 // Number of puzzles in each game's queue. Update these when new puzzles are added to the site.
@@ -14,7 +15,7 @@ var TZ = 'America/New_York';
 // Run once from the editor: creates the sheets, sets each game to puzzle 1 and adds the nightly trigger.
 function setup() {
   var ss = SpreadsheetApp.getActive();
-  if (!ss.getSheetByName('Plays')) ss.insertSheet('Plays').appendRow(['Date', 'Game', 'Puzzle', 'Result', 'Score', 'Seconds']);
+  if (!ss.getSheetByName('Plays')) ss.insertSheet('Plays').appendRow(['Date', 'Game', 'Puzzle', 'Result', 'Score', 'Seconds', 'Name']);
   if (!ss.getSheetByName('Log')) ss.insertSheet('Log').appendRow(['Date', 'Game', 'Puzzle', 'Plays', 'Action']);
   var props = PropertiesService.getScriptProperties();
   Object.keys(GAMES).forEach(function (g) {
@@ -26,11 +27,23 @@ function setup() {
   ScriptApp.newTrigger('advance').timeBased().everyDays(1).atHour(0).nearMinute(5).inTimezone(TZ).create();
 }
 
+// Words that blank out a nickname (checked inside the name with spaces and punctuation removed). Add to it as needed.
+var BLOCKED = ['fuck', 'shit', 'cunt', 'bitch', 'dick', 'cock', 'pussy', 'whore', 'slut', 'nazi', 'hitler', 'rape', 'porn',
+  'nigg', 'fag', 'retard', 'penis', 'vagina', 'tits', 'twat', 'wank', 'kkk'];
+function cleanName(n) {
+  n = String(n || '').replace(/\s+/g, ' ').trim();
+  if (!/^[A-Za-z0-9 ._'-]{2,16}$/.test(n)) return '';
+  var flat = n.toLowerCase().replace(/[^a-z0-9]/g, '').replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's');
+  var squeezed = flat.replace(/(.)\1+/g, '$1'); // "fuuuck" -> "fuck"
+  for (var i = 0; i < BLOCKED.length; i++) if (flat.indexOf(BLOCKED[i]) >= 0 || squeezed.indexOf(BLOCKED[i]) >= 0) return '';
+  return n;
+}
+
 function validGame(g) { return Object.prototype.hasOwnProperty.call(GAMES, g); }
 function validPuzzle(g, n) { return n >= 1 && n <= GAMES[g] && n % 1 === 0; }
 
 // The games read today's puzzle numbers from here.
-// With ?game=<name>&puzzle=<n> it also returns every finished result for that puzzle as [score, seconds],
+// With ?game=<name>&puzzle=<n> it also returns every finished result for that puzzle as [score, seconds, nickname],
 // with score -1 for a puzzle the player ran out of checks on.
 function doGet(e) {
   var props = PropertiesService.getScriptProperties();
@@ -51,10 +64,10 @@ function doGet(e) {
     } else {
       dist = SpreadsheetApp.getActive().getSheetByName('Plays').getDataRange().getValues().slice(1)
         .filter(function (r) { return r[1] === game && Number(r[2]) === puzzle; })
-        .map(function (r) { return [r[3] === 'solved' ? Number(r[4]) : -1, Number(r[5]) || 0]; });
+        .map(function (r) { return [r[3] === 'solved' ? Number(r[4]) : -1, Number(r[5]) || 0, String(r[6] || '')]; });
       cache.put(key, JSON.stringify(dist), 30);
     }
-    out.results = { game: game, puzzle: puzzle, dist: dist };
+    out.results = { game: game, puzzle: puzzle, dist: dist, names: true };
   }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -86,10 +99,29 @@ function doPost(e) {
   var score = typeof body.score === 'number' && body.score >= 0 && body.score < 100 ? body.score : '';
   var secs = typeof body.secs === 'number' && body.secs >= 0 && body.secs < 86400 ? Math.round(body.secs) : '';
   var day = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  var name = cleanName(body.name);
+  var sheet = SpreadsheetApp.getActive().getSheetByName('Plays');
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    SpreadsheetApp.getActive().getSheetByName('Plays').appendRow([day, game, puzzle, result, score, secs]);
+    if (sheet.getRange(1, 7).getValue() !== 'Name') sheet.getRange(1, 7).setValue('Name');
+    if (body.kind === 'name') {
+      // a player chose a nickname after finishing: put it on their most recent matching result that has none
+      if (name) {
+        var last = sheet.getLastRow(), from = Math.max(2, last - 300);
+        var rows = sheet.getRange(from, 1, last - from + 1, 7).getValues();
+        for (var i = rows.length - 1; i >= 0; i--) {
+          var r = rows[i];
+          var sc = r[3] === 'solved' ? Number(r[4]) : -1;
+          if (r[1] === game && Number(r[2]) === puzzle && !r[6] && sc === Number(body.score) && Math.abs((Number(r[5]) || 0) - Number(body.secs)) <= 1) {
+            sheet.getRange(from + i, 7).setValue(name);
+            break;
+          }
+        }
+      }
+    } else {
+      sheet.appendRow([day, game, puzzle, result, score, secs, name]);
+    }
   } finally {
     lock.releaseLock();
   }

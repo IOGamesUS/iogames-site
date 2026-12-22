@@ -63,7 +63,7 @@ if PREVIEW:
 html = (html.replace("{{TITLE_SVG}}", title).replace("{{FAVICON}}", ns["favicon"]()).replace("{{DATA}}", codec.enc(game, data))
         .replace("{{LIVE}}", "true").replace("{{API}}", API).replace("{{ROBOTS}}", "")
         .replace(" prototype by IO Games", " by IO Games")
-        .replace("Your progress stays on this device.", "Your progress stays on this device. Finished puzzles are counted anonymously (puzzle number, result and score only)."))
+        .replace("Your progress stays on this device.", "Your progress stays on this device. Finished puzzles are counted anonymously (puzzle number, result, score and time), with a nickname only if you choose one."))
 # games that are live on the site, in home-page order (used for the "More daily puzzles" links)
 LIVE_GAMES = [g for g in [
     {"id": "wordtangle", "name": "WordTangle", "key": "iogames-wt"},
@@ -77,9 +77,21 @@ LIVE_GAMES = [g for g in [
     {"id": "floginim", "name": "Floginim", "key": "iogames-fg"},
 ] if os.path.exists(os.path.join(root, g["id"], "index.html")) or g["id"] == game]
 # report finish time with each result, so players can be ranked by score, then time
-html = html.replace("result: st, score:", "result: st, secs: Math.round(S.elapsed / 1000), score:")
+html = html.replace("result: st, score:", "result: st, name: (function () { try { return localStorage.getItem(\"iogames-name\") || \"\"; } catch (e) { return \"\"; } })(), secs: Math.round(S.elapsed / 1000), score:")
 # header link goes back to the puzzle list on the home page
 html = themed(html, '<a class="home" href="/#daily">&lsaquo; All puzzles</a>')
+# link previews (iMessage, WhatsApp, LinkedIn, X...): the card made by _tools/og/make.py
+_m = re.search(r'<meta name="description" content="([^"]*)">', html)
+_desc = _m.group(1) if _m else "A daily puzzle from IO Games."
+_name = {"wordtangle": "WordTangle", "pemdash": "Pemdash", "meld": "Rummy Run", "crazypath": "Crazy Path", "pokerrows": "Poker Rows",
+         "nextinline": "Next in Line", "scales": "Scales", "assist": "Assist", "floginim": "Floginim"}[game]
+_og = (f'<meta property="og:type" content="website">\n<meta property="og:site_name" content="IO Games">\n'
+       f'<meta property="og:title" content="{_name}: a daily puzzle from IO Games">\n<meta property="og:description" content="{_desc}">\n'
+       f'<meta property="og:url" content="https://iogames.us/{game}/">\n<meta property="og:image" content="https://iogames.us/og/{game}.png">\n'
+       f'<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n'
+       f'<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:image" content="https://iogames.us/og/{game}.png">')
+assert _m, "description meta missing"
+html = html.replace(_m.group(0), _m.group(0) + "\n" + _og, 1)
 after = open(os.path.join(here, "after.js")).read().replace("{{API}}", API).replace("{{GAME}}", game).replace("{{GAMES}}", json.dumps(LIVE_GAMES)).replace("{{KEY}}", {"wordtangle": "iogames-wt", "pemdash": "iogames-pz", "meld": "iogames-md", "crazypath": "iogames-cp", "pokerrows": "iogames-pr", "nextinline": "iogames-nl", "scales": "iogames-sc", "assist": "iogames-as", "floginim": "iogames-fg"}[game])
 html = html.replace("</body>", "<script>\n" + after + "</script>\n</body>", 1)
 # archive: ?p=<n> opens an earlier puzzle. Past puzzles are counted for that puzzle's leaderboard
