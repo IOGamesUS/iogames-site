@@ -54,7 +54,8 @@ details.how .ic svg { width: 100%; height: 100%; }
 .sq.open:hover { box-shadow: inset 0 0 0 3px rgba(255,255,255,.55); }
 .sq.armed { box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); }
 .sq.locked::after { content: ""; position: absolute; right: 3px; top: 3px; width: 9px; height: 9px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--shadow); }
-.mill .blades { transform-origin: 5px 5px; transition: transform var(--mt, 200ms) ease; }
+.sq .gate .cl { display: none; }
+.sq.shut .gate .op { display: none; } .sq.shut .gate .cl { display: inline; }
 .trail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
 .trail polyline { fill: none; stroke: #fff; stroke-width: .09; stroke-dasharray: .18 .14; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
 .trail.old polyline { opacity: .35; }
@@ -99,7 +100,7 @@ details.how .ic svg { width: 100%; height: 100%; }
 .row2 .go { flex: 1 1 140px; }
 footer { font: .75rem/1.5 var(--mono); color: var(--muted); text-align: center; }
 footer a { color: var(--gold); text-underline-offset: 3px; }
-@media (prefers-reduced-motion: reduce) { .ball, .ball i, .mill .blades { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ball, .ball i { transition: none; } }
 </style>
 </head>
 <body>
@@ -126,7 +127,7 @@ footer a { color: var(--gold); text-underline-offset: 3px; }
       <li>Tap a piece in your tray, then tap open grass to place it. Tap a placed piece to pick it back up. Then tap <b>Putt</b> and watch.</li>
       <li><span class="ic" data-ic="/"></span> <span class="ic" data-ic="\"></span> <b>Bumpers</b> turn the ball. <span class="ic" data-ic=">"></span> <b>Boosters</b> send it their way with extra power. <span class="ic" data-ic="A"></span> A <b>ramp</b> jumps it over the next square, but only when the ball rolls up it the way it faces; from any other side it's flat ground. Wooden bumpers on the course work the same way but can't move.</li>
       <li>Every square rolled costs 1 power, <span class="ic" data-ic=":"></span> <b>sand</b> costs 3 more, and walls bounce the ball back (straight into any piece it's sitting on, which turns it again). <span class="ic" data-ic="~"></span> <b>Water</b> sinks it.</li>
-      <li><span class="ic" data-ic="w"></span> <b>Windmills</b> turn once for every square the ball rolls. Blades straight up and across block the way; blades on a slant let it through.</li>
+      <li><span class="ic" data-ic="w"></span> <span class="ic" data-ic="m"></span> <b>Gates</b> open and shut with every square the ball rolls (a bounce or a ramp jump counts as one square). A <b>1</b> gate is open on the ball's 1st, 3rd, 5th square and so on; a <b>2</b> gate on its 2nd, 4th, 6th. Green is open, red is shut, and a shut gate bounces the ball back like a wall.</li>
       <li>The ball drops in the <b>cup</b> only if it's going slow enough (4 power or less). Faster than that, it lips out and keeps rolling.</li>
       <li>Each putt is a stroke; par is 2. A hint locks one piece into place and costs a stroke. Every puzzle has exactly one answer, and you'll need every piece.</li>
     </ul>
@@ -136,7 +137,7 @@ footer a { color: var(--gold); text-underline-offset: 3px; }
 
   <div id="play" style="display:grid;gap:12px">
     <div class="status">
-      <span>Putts <b id="putts">0</b> &middot; Par 2</span>
+      <span>Putts <b id="putts">0</b> &middot; Par 2<span id="sqn" hidden> &middot; Square <b id="sqv">0</b></span></span>
       <span id="hintsLine"></span>
     </div>
     <p class="msg" id="msg" aria-live="polite"></p>
@@ -208,11 +209,17 @@ footer a { color: var(--gold); text-underline-offset: 3px; }
   var CUP = '<svg viewBox="0 0 10 10" aria-hidden="true"><ellipse cx="5" cy="6.6" rx="2.3" ry="1.5" fill="#0a0812"/><line x1="5.6" y1="6.3" x2="5.6" y2="1.2" stroke="#f4f4f4" stroke-width=".45"/><polygon points="5.8,1.2 8.6,2.1 5.8,3" fill="#e8343f"/></svg>';
   var WATER = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 4c1-.8 2-.8 3 0s2 .8 3 0M2.5 7c1-.8 2-.8 3 0s2 .8 3 0" fill="none" stroke="#fff" stroke-width=".55" stroke-linecap="round" opacity=".6"/></svg>';
   var SAND = '<svg viewBox="0 0 10 10" aria-hidden="true"><g fill="#b98f3e"><circle cx="2.5" cy="3" r=".45"/><circle cx="6.5" cy="2.4" r=".4"/><circle cx="4.5" cy="5.4" r=".45"/><circle cx="7.6" cy="6.8" r=".4"/><circle cx="2.8" cy="7.6" r=".4"/></g></svg>';
-  function mill(tickState) {
-    /* blocked: blades upright (+); open: blades slanted (x) */
-    return '<svg viewBox="0 0 10 10" aria-hidden="true" class="mill"><circle cx="5" cy="5" r="3.9" fill="#d9c7a0" stroke="#0a0812" stroke-width=".5"/><g class="blades" style="transform: rotate(' + (tickState ? 45 : 0) + 'deg)">' +
-      '<rect x="4.4" y=".4" width="1.2" height="9.2" rx=".5" fill="#fbfaf6" stroke="#0a0812" stroke-width=".45"/><rect x=".4" y="4.4" width="9.2" height="1.2" rx=".5" fill="#fbfaf6" stroke="#0a0812" stroke-width=".45"/></g>' +
-      '<circle cx="5" cy="5" r="1" fill="#e8343f" stroke="#0a0812" stroke-width=".4"/></svg>';
+  function gate(c) {
+    /* a gate square: green and clear when open, red with a barrier when shut; the corner number says when it opens */
+    var n = c === "w" ? 1 : 2;
+    return '<svg viewBox="0 0 10 10" aria-hidden="true" class="gate">' +
+      '<g class="op"><rect x=".9" y=".9" width="8.2" height="8.2" rx="1.2" fill="#3ee08f" stroke="#0a0812" stroke-width=".6"/>' +
+      '<rect x="1.6" y="2" width="1.3" height="6" fill="#0a0812" opacity=".7"/><rect x="7.1" y="2" width="1.3" height="6" fill="#0a0812" opacity=".7"/>' +
+      '<polyline points="4,5 5,6 6.6,3.8" fill="none" stroke="#0a0812" stroke-width=".8" stroke-linecap="round" stroke-linejoin="round"/></g>' +
+      '<g class="cl"><rect x=".9" y=".9" width="8.2" height="8.2" rx="1.2" fill="#ff4f6d" stroke="#0a0812" stroke-width=".6"/>' +
+      '<rect x="1.6" y="2" width="1.3" height="6" fill="#0a0812" opacity=".7"/><rect x="7.1" y="2" width="1.3" height="6" fill="#0a0812" opacity=".7"/>' +
+      '<rect x="1.4" y="4.3" width="7.2" height="1.6" rx=".4" fill="#fff" stroke="#0a0812" stroke-width=".4"/></g>' +
+      '<circle cx="2.1" cy="2.1" r="1.75" fill="#0a0812"/><text x="2.1" y="2.95" text-anchor="middle" font-size="2.3" font-weight="800" fill="#fff" font-family="system-ui, sans-serif">' + n + "</text></svg>";
   }
   function tee(d, power) {
     var rot = { U: 0, R: 90, D: 180, L: 270 }[d];
@@ -308,10 +315,12 @@ footer a { color: var(--gold); text-underline-offset: 3px; }
     var b = $("ball"); b.style.setProperty("--t", (ms || 0) + "ms");
     b.style.transform = "translate(" + x * size + "px, " + y * size + "px)";
   }
+  /* gates show what the ball meets on square t (before a putt: its first square) */
   function setMills(t) {
     document.querySelectorAll("#course .sq[data-mill]").forEach(function (el) {
-      var c = el.dataset.mill, blocked = blockedCell(c, t);
-      var g = el.querySelector(".blades"); if (g) g.style.transform = "rotate(" + (blocked ? 0 : 45) + "deg)";
+      var shut = blockedCell(el.dataset.mill, t);
+      el.classList.toggle("shut", shut);
+      el.setAttribute("aria-label", el.dataset.label + (shut ? ", shut now" : ", open now"));
     });
   }
 
@@ -327,7 +336,7 @@ footer a { color: var(--gold); text-underline-offset: 3px; }
       else if (c === ":") { cls += " sand"; html = SAND; label = "sand"; }
       else if (c === "O") { html = CUP; label = "cup"; }
       else if (c === "S") { html = tee(P.dir, P.power); label = "tee, putt goes " + { U: "up", D: "down", L: "left", R: "right" }[P.dir] + " with power " + P.power; }
-      else if (c === "w" || c === "m") { html = mill(c === "m"); el.dataset.mill = c; label = "windmill, " + (c === "w" ? "open on the first square rolled" : "blocked on the first square rolled"); }
+      else if (c === "w" || c === "m") { html = gate(c); el.dataset.mill = c; label = c === "w" ? "gate 1, open on the ball's 1st, 3rd, 5th square" : "gate 2, open on the ball's 2nd, 4th, 6th square"; el.dataset.label = "Row " + (y + 1) + ", column " + (x + 1) + ": " + label; }
       else if (c === "F" || c === "B") { html = pieceSvg(c); label = "fixed bumper"; }
       if (pi >= 0) { html = pieceSvg(P.tray[pi]); label = NAME[P.tray[pi]] + (S.locked[pi] ? ", locked by a hint" : ", placed"); if (S.locked[pi]) cls += " locked"; }
       if (c === "." && pi < 0 && playing) cls += " open" + (armed ? " armed" : "");
@@ -347,7 +356,7 @@ footer a { color: var(--gold); text-underline-offset: 3px; }
     });
     var tr = $("trail");
     if (tr) tr.querySelector("polyline").setAttribute("points", lastPath ? lastPath.map(function (s) { return (s.x + .5) + "," + (s.y + .5); }).join(" ") : "");
-    if (!busy) { setMills(0); var end = S.status === "solved" ? cupPos() : P.tee; placeBall(end[0], end[1], 0); $("ball").className = "ball" + (S.status === "solved" ? " sunk" : ""); }
+    if (!busy) { setMills(1); $("sqn").hidden = true; var end = S.status === "solved" ? cupPos() : P.tee; placeBall(end[0], end[1], 0); $("ball").className = "ball" + (S.status === "solved" ? " sunk" : ""); }
     $("putts").textContent = S.checks;
     $("hintsLine").innerHTML = S.hints ? "Hints <b>" + S.hints + "</b>" : "";
     $("putt").disabled = !playing || busy;
@@ -416,7 +425,7 @@ footer a { color: var(--gold); text-underline-offset: 3px; }
       if (i >= r.path.length) { return done(); }
       var s = r.path[i], prev = r.path[i - 1];
       var ms = Math.round(70 + 240 / (prev.p + 1));
-      setMills(s.t);
+      setMills(s.t); $("sqn").hidden = false; $("sqv").textContent = s.t;
       if (s.ev === "bounce") {
         /* nudge toward the obstacle and back */
         placeBall(s.x - s.bx * .3, s.y - s.by * .3, ms / 2);
@@ -436,7 +445,7 @@ footer a { color: var(--gold); text-underline-offset: 3px; }
       if (r.res === "sunk") { b.classList.add("sunk"); setTimeout(function () { busy = false; finish(); }, 450); return; }
       if (endEv === "water") b.classList.add("splash");
       msg((WHY[r.res] || "") + (r.lipped ? " It also lipped out of the cup: too fast." : "") + (S.place.indexOf(null) >= 0 ? " You still have pieces in your tray." : ""), "bad");
-      setTimeout(function () { busy = false; save(); render(); }, 700);
+      setTimeout(function () { busy = false; save(); render(); $("sqn").hidden = false; }, 700);
     }
     setTimeout(step, 120);
   }
@@ -501,7 +510,7 @@ footer a { color: var(--gold); text-underline-offset: 3px; }
   });
   /* little icons inside How to play */
   document.querySelectorAll("#how .ic").forEach(function (el) {
-    var c = el.dataset.ic, h = c === "~" ? '<span style="display:block;width:100%;height:100%;background:var(--water)">' + WATER + "</span>" : c === ":" ? '<span style="display:block;width:100%;height:100%;background:var(--sand)">' + SAND + "</span>" : c === "w" ? mill(false) : pieceSvg(c);
+    var c = el.dataset.ic, h = c === "~" ? '<span style="display:block;width:100%;height:100%;background:var(--water)">' + WATER + "</span>" : c === ":" ? '<span style="display:block;width:100%;height:100%;background:var(--sand)">' + SAND + "</span>" : c === "w" || c === "m" ? gate(c) : pieceSvg(c);
     el.innerHTML = h; el.style.background = "var(--grass)";
   });
   if (!store(KEY + ":seen")) { $("how").open = true; store(KEY + ":seen", 1); }
