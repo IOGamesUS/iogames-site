@@ -6,6 +6,8 @@
  * and how many puzzles each game had finished in the last 7 days, so the home page can feature the most played.
  * No IP addresses or cookies are stored. A player may choose a nickname to show on leaderboards;
  * it is checked here (2 to 16 plain characters, no profanity) and kept with their results. No email addresses are stored.
+ * Players can also rate a puzzle (fun, difficulty, optional comment); it goes to the Feedback tab with no name attached,
+ * and anything in a comment that looks like an email address or phone number is removed before it is saved.
  */
 
 // Number of puzzles in each game's queue. Update these when new puzzles are added to the site.
@@ -52,7 +54,7 @@ function doGet(e) {
   Object.keys(GAMES).forEach(function (g) {
     out[g] = { current: Number(props.getProperty(g + ':current') || 1), total: GAMES[g], plays7: recent[g] || 0 };
   });
-  out.features = { names: true };
+  out.features = { names: true, feedback: true };
   var p = (e && e.parameter) || {};
   var game = String(p.game || ''), puzzle = Number(p.puzzle);
   if (validGame(game) && validPuzzle(game, puzzle)) {
@@ -96,6 +98,7 @@ function doPost(e) {
   var game = String(body.game || '');
   var puzzle = Number(body.puzzle);
   if (!validGame(game) || !validPuzzle(game, puzzle)) return done();
+  if (body.kind === 'feedback') return feedback(game, puzzle, body);
   var result = body.result === 'solved' ? 'solved' : 'failed';
   var score = typeof body.score === 'number' && body.score >= 0 && body.score < 100 ? body.score : '';
   var secs = typeof body.secs === 'number' && body.secs >= 0 && body.secs < 86400 ? Math.round(body.secs) : '';
@@ -127,6 +130,34 @@ function doPost(e) {
     lock.releaseLock();
   }
   CacheService.getScriptCache().remove('dist:' + game + ':' + puzzle);
+  return done();
+}
+
+// "How was today's puzzle?": one row per rating in the Feedback tab (made on first use). No name or contact details:
+// email addresses and phone numbers are cut out of comments, and at most 500 ratings a day are kept.
+var FUN = ['loved', 'ok', 'notforme'], DIFF = ['easy', 'right', 'hard'];
+function feedback(game, puzzle, body) {
+  var fun = FUN.indexOf(body.fun) >= 0 ? body.fun : '';
+  var diff = DIFF.indexOf(body.diff) >= 0 ? body.diff : '';
+  var note = String(body.note || '').replace(/[\u0000-\u001f]+/g, ' ').slice(0, 500)
+    .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '[email removed]')
+    .replace(/\+?\d[\d\s().-]{6,}\d/g, '[number removed]')
+    .replace(/^[=+\-@]/, "'")  // never let a comment become a spreadsheet formula
+    .trim();
+  if (!fun && !diff && !note) return done();
+  var ss = SpreadsheetApp.getActive();
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var sheet = ss.getSheetByName('Feedback');
+    if (!sheet) { sheet = ss.insertSheet('Feedback'); sheet.appendRow(['Date', 'Game', 'Puzzle', 'Fun', 'Difficulty', 'Comment']); }
+    var day = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+    var props = PropertiesService.getScriptProperties(), key = 'feedback:' + day;
+    var n = Number(props.getProperty(key) || 0);
+    if (n < 500) { sheet.appendRow([day, game, puzzle, fun, diff, note]); props.setProperty(key, String(n + 1)); }
+  } finally {
+    lock.releaseLock();
+  }
   return done();
 }
 

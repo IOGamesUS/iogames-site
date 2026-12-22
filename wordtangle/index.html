@@ -818,6 +818,14 @@ dialog.howd::backdrop { background: rgba(5, 10, 20, .6); }
     '.iog-nchange{min-height:36px;padding:4px 12px;justify-self:start;background:var(--cell);color:var(--ink);border-color:var(--edge)}' +
     '.iog-nnote{font:.75rem/1.4 var(--body);color:var(--muted)}' +
     '.iog-who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '.iog-fb{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:14px;border:2px dashed var(--edge);border-radius:10px;font:.875rem/1.45 var(--body)}.iog-fb[hidden]{display:none}' +
+    '.iog-fb b{font:800 1rem/1.3 var(--body);color:var(--ink)}' +
+    '.iog-fbq{display:grid;gap:6px}.iog-fbq>span{font:700 .75rem/1.2 var(--body);color:var(--muted)}.iog-fbq>div{display:flex;flex-wrap:wrap;gap:6px}' +
+    '.iog-fbq button{min-height:40px;padding:6px 12px;border-radius:999px;border:2px solid var(--edge);background:var(--panel);color:var(--ink);font:700 .8125rem var(--body);cursor:pointer}' +
+    '.iog-fbq button[aria-pressed="true"]{background:var(--btn);color:var(--btn-ink);border-color:var(--shadow)}' +
+    '.iog-fb textarea{min-width:0;padding:8px 12px;font:16px/1.4 var(--body);color:var(--ink);background:var(--panel);border:2px solid var(--edge);border-radius:8px;resize:vertical}' +
+    '.iog-fbnote{font-size:.75rem;color:var(--muted)}' +
+    '.iog-fbsend{justify-self:start;min-height:44px;padding:8px 16px;font:700 .875rem var(--body);color:var(--btn-ink);background:var(--btn);border:2px solid var(--shadow);border-radius:8px;cursor:pointer}.iog-fbsend:disabled{opacity:.5;cursor:default}' +
     'details.iog-pastbox{margin-top:4px}details.iog-pastbox .iog-pastlist{margin:10px 0 0!important;padding:0!important}details.iog-pastbox p{margin:10px 0 0;font:.8125rem/1.45 var(--mono);color:var(--muted)}';
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
@@ -825,6 +833,7 @@ dialog.howd::backdrop { background: rgba(5, 10, 20, .6); }
   box.className = "iog-after";
   box.innerHTML =
     '<div class="iog-rank" aria-live="polite"><span class="iog-txt">Checking how everyone else did&hellip;</span></div>' +
+    '<form class="iog-fb" hidden></form>' +
     '<a class="iog-next" id="pastNext" hidden></a>' +
     '<p class="iog-more-h">More daily puzzles</p><ul class="iog-more"></ul>' +
     '<a class="iog-home" href="/#daily">&lsaquo; All puzzles at iogames.us</a>';
@@ -925,6 +934,44 @@ dialog.howd::backdrop { background: rgba(5, 10, 20, .6); }
   }
   function box0() { return box; }
 
+  /* "How was this puzzle?": two taps and an optional comment, sent with no name; once per puzzle on this device */
+  function feedbackBox(id) {
+    var f = box.querySelector(".iog-fb"), key = me.key + ":fb:" + id;
+    if (!f || f.dataset.id === String(id)) return;
+    f.dataset.id = String(id);
+    var sent = null; try { sent = localStorage.getItem(key); } catch (e) {}
+    if (sent) { f.innerHTML = "<span>Thanks for the feedback on this puzzle.</span>"; f.hidden = false; return; }
+    var pick = { fun: "", diff: "" };
+    function group(name, label, opts) {
+      return '<div class="iog-fbq" role="group" aria-label="' + label + '"><span>' + label + '</span><div>' +
+        opts.map(function (o) { return '<button type="button" data-q="' + name + '" data-v="' + o[0] + '" aria-pressed="false">' + o[1] + "</button>"; }).join("") + "</div></div>";
+    }
+    f.innerHTML = "<b>How was this puzzle?</b>" +
+      group("fun", "Fun", [["loved", "Loved it"], ["ok", "It was OK"], ["notforme", "Not for me"]]) +
+      group("diff", "Difficulty", [["easy", "Too easy"], ["right", "Just right"], ["hard", "Too hard"]]) +
+      '<textarea maxlength="500" rows="2" placeholder="Anything else? (optional)" aria-label="Comment, optional"></textarea>' +
+      '<span class="iog-fbnote">Sent without your name. Please leave out personal details.</span>' +
+      '<button type="submit" class="iog-fbsend" disabled>Send feedback</button>';
+    f.hidden = false;
+    f.querySelectorAll("button[data-q]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        pick[b.dataset.q] = pick[b.dataset.q] === b.dataset.v ? "" : b.dataset.v;
+        f.querySelectorAll('button[data-q="' + b.dataset.q + '"]').forEach(function (x) { x.setAttribute("aria-pressed", String(pick[x.dataset.q] === x.dataset.v)); });
+        ready();
+      });
+    });
+    var ta = f.querySelector("textarea"), send = f.querySelector(".iog-fbsend");
+    function ready() { send.disabled = !(pick.fun || pick.diff || ta.value.trim()); }
+    ta.addEventListener("input", ready);
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (send.disabled) return;
+      try { fetch(API, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ kind: "feedback", game: CUR, puzzle: id, fun: pick.fun, diff: pick.diff, note: ta.value.trim().slice(0, 500) }) }).catch(function () {}); } catch (err) {}
+      try { localStorage.setItem(key, "1"); } catch (err) {}
+      f.innerHTML = "<span>Thanks for the feedback. It helps decide what to make next.</span>";
+    });
+  }
+
   var asked = null, canName = false;
   function fillRank() {
     var t = shown(), S = t.S;
@@ -943,6 +990,7 @@ dialog.howd::backdrop { background: rgba(5, 10, 20, .6); }
         var dist = d && d.results && d.results.dist;
         /* nicknames need the counter version that stores them; until then the box stays hidden */
         canName = !!(d && d.results && d.results.names);
+        if (d && d.features && d.features.feedback) feedbackBox(t.id);
         if (!dist) { txt.hidden = true; return; }
         var others = dist.slice(), own = -1;
         for (var i = 0; i < others.length; i++) if (others[i][0] === mine[0] && Math.abs(others[i][1] - mine[1]) <= 1 && (!others[i][2] || others[i][2] === myName())) { own = i; break; }
