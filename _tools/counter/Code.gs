@@ -2,7 +2,8 @@
  * IO Games puzzle counter.
  * Records anonymous completions (date, game, puzzle number, result, score, seconds) and
  * moves each game to its next puzzle overnight, but only if the current puzzle was played.
- * Also answers "how did everyone else do on this puzzle" so players can see their percentile.
+ * Also answers "how did everyone else do on this puzzle" so players can see their percentile,
+ * and how many puzzles each game had finished in the last 7 days, so the home page can feature the most played.
  * No names, emails, IP addresses or cookies are stored.
  */
 
@@ -34,8 +35,9 @@ function validPuzzle(g, n) { return n >= 1 && n <= GAMES[g] && n % 1 === 0; }
 function doGet(e) {
   var props = PropertiesService.getScriptProperties();
   var out = {};
+  var recent = recentPlays();
   Object.keys(GAMES).forEach(function (g) {
-    out[g] = { current: Number(props.getProperty(g + ':current') || 1), total: GAMES[g] };
+    out[g] = { current: Number(props.getProperty(g + ':current') || 1), total: GAMES[g], plays7: recent[g] || 0 };
   });
   var p = (e && e.parameter) || {};
   var game = String(p.game || ''), puzzle = Number(p.puzzle);
@@ -55,6 +57,22 @@ function doGet(e) {
     out.results = { game: game, puzzle: puzzle, dist: dist };
   }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// Finished puzzles per game over the last 7 days, so the home page can put the most played games first.
+// Kept for 5 minutes so the sheet is not read on every page load.
+function recentPlays() {
+  var cache = CacheService.getScriptCache();
+  var hit = cache.get('recent');
+  if (hit) return JSON.parse(hit);
+  var since = Utilities.formatDate(new Date(Date.now() - 7 * 86400000), TZ, 'yyyy-MM-dd');
+  var counts = {};
+  SpreadsheetApp.getActive().getSheetByName('Plays').getDataRange().getValues().slice(1).forEach(function (r) {
+    var day = r[0] instanceof Date ? Utilities.formatDate(r[0], TZ, 'yyyy-MM-dd') : String(r[0]);
+    if (day >= since) counts[r[1]] = (counts[r[1]] || 0) + 1;
+  });
+  cache.put('recent', JSON.stringify(counts), 300);
+  return counts;
 }
 
 // The games send one message per finished puzzle per device.

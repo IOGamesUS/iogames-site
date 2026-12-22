@@ -165,6 +165,8 @@ HOME_GAMES = [
 ]
 _root = _os.path.dirname(_os.path.abspath(OUT)) if OUT else "."
 _live = [g for g in HOME_GAMES if _os.environ.get("PREVIEW_ALL") or _os.path.exists(_os.path.join(_root, g[0], "index.html"))]
+# launch date of each newer game: it is labelled "New" and kept near the top for two weeks
+NEW_SINCE = {"floginim": "2026-12-22"}
 # tile color for each game: (light mode, dark mode)
 TILE_COLORS = {"wordtangle": ("#ff5b3a", "#ff4f6d"), "pemdash": ("#4a74ff", "#5b8cff"), "meld": ("#ffc83a", "#ffd23f"),
                "crazypath": ("#1fb37f", "#3ee08f"), "pokerrows": ("#ff86b9", "#ff8fd2"), "nextinline": ("#22b8d6", "#3fd7ff"),
@@ -173,9 +175,10 @@ def _tile(g):
     gid, key, name, kind, desc, _mini = g
     cl, cd = TILE_COLORS[gid]
     art = f'<svg class="art" viewBox="0 0 120 72" aria-hidden="true">{tileart.ART[gid]}</svg>'
-    return (f'<a class="game" href="/{gid}/" data-game="{gid}" data-key="{key}" style="--cl:{cl};--cd:{cd}">{art}'
+    new = f' data-new="{NEW_SINCE[gid]}"' if gid in NEW_SINCE else ""
+    return (f'<a class="game" href="/{gid}/" data-game="{gid}" data-key="{key}"{new} style="--cl:{cl};--cd:{cd}">{art}'
             f'<span class="gname">{name}</span><span class="gdesc">{desc}</span>'
-            f'<span class="gfoot"><span>{kind}</span><span class="chip">Play</span></span></a>')
+            f'<span class="gfoot"><span class="kind" data-kind="{kind}">{kind}</span><span class="chip">Play</span></span></a>')
 games_html = ('<div class="games" id="games">' + "".join(_tile(g) for g in _live) + '</div>'
               '<div class="pastrow" id="pastrow" hidden><span class="pr-h">Past puzzles</span><span class="pr-l"></span>'
               '<span class="pr-n">Every earlier puzzle stays playable, with its own leaderboard.</span></div>')
@@ -194,9 +197,26 @@ games_js = """(function () {
       t.classList.toggle("done", fin);
       t.querySelector(".chip").textContent = fin ? "Done \u2713" : (S && S.started ? "Resume" : "Play");
       t.setAttribute("aria-label", t.querySelector(".gname").textContent + (fin ? ", done today" : ", not played yet today"));
-      t._order = (fin ? 1000 : 0) + i;
+      t._fin = fin; t._i = i;
+      t._plays = (cur && cur[t.dataset.game] && cur[t.dataset.game].plays7) || 0;
+      t._new = !!t.dataset.new && (Date.now() - new Date(t.dataset.new + "T12:00:00").getTime()) < 14 * 86400000;
       if (fin) done++;
     });
+    /* order: games still to play first, most played this week on top; a new game sits right behind the leader
+       so it gets seen; finished games last. With no play counts yet, the list keeps its usual order. */
+    var open = tiles.filter(function (t) { return !t._fin; }).sort(function (a, b) { return b._plays - a._plays || a._i - b._i; });
+    var fresh = open.filter(function (t) { return t._new; });
+    open = open.filter(function (t) { return !t._new; });
+    open.splice.apply(open, [open.length && open[0]._plays > 0 ? 1 : 0, 0].concat(fresh));
+    var lead = open.filter(function (t) { return !t._new; })[0];
+    tiles.forEach(function (t) {
+      var kind = t.querySelector(".kind"), label = "";
+      if (!t._fin && t._new) label = "New";
+      else if (!t._fin && t === lead && t._plays >= 3) label = "Most played";
+      kind.textContent = label || kind.dataset.kind; kind.classList.toggle("tag", !!label);
+    });
+    var fin = tiles.filter(function (t) { return t._fin; }).sort(function (a, b) { return a._i - b._i; });
+    open.concat(fin).forEach(function (t, k) { t._order = k; });
     tiles.sort(function (a, b) { return a._order - b._order; }).forEach(function (t) { grid.appendChild(t); });
     if (prog) prog.textContent = done === tiles.length ? "All done today" : done + " of " + tiles.length + " done today";
     /* links to each game's past puzzles, once a game has any */
@@ -349,6 +369,7 @@ a:focus-visible, .btn:focus-visible {{ outline: 3px solid var(--teal); outline-o
 .gname {{ font: 850 1.0625rem/1.15 var(--body); font-stretch: 118%; letter-spacing: -.01em; }}
 .gdesc {{ font-size: .8125rem; line-height: 1.35; }}
 .gfoot {{ display: flex; justify-content: space-between; align-items: center; gap: 6px; font: 600 .75rem/1.2 var(--body); margin-top: 6px; }}
+.kind.tag {{ padding: 3px 8px; border-radius: 999px; background: #fff; color: #14161b; border: 2px solid #14161b; font-weight: 800; white-space: nowrap; }}
 .chip {{ padding: 4px 10px; border-radius: 999px; background: var(--t-ink); color: var(--c); font-weight: 800; white-space: nowrap; }}
 .game.done {{ --c: #d6dde4; }}
 .game.done .art {{ opacity: .45; }}
