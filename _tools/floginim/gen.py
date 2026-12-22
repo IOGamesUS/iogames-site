@@ -7,6 +7,7 @@ on the grass so the putt rolls into the cup. Puzzles are kept only if exactly on
 Rules (the game's JS uses the same ones):
 - Each tick the ball tries to roll one square. Rolling costs 1 power. At 0 power it stops (short).
 - Walls (#) and the edge bounce it straight back: it stays put that tick and loses 1 power.
+  If it bounces back onto a bumper or booster, that piece turns it again.
 - Windmills (w, m) block their square on alternate ticks: w is blocked on even ticks, m on odd ticks.
   Rolling into a blocked windmill bounces like a wall. An open windmill is grass.
 - Water (~): the ball is lost. Sand (:): costs 3 more power (so the ball often stops in it).
@@ -42,6 +43,10 @@ def sim(rows, tee, d, power, pieces):
         c = cell(nx, ny)
         if blocked(c, t):
             dx, dy = -dx, -dy; p -= 1
+            # bouncing back onto a piece hits that piece again
+            if here in ("/", "F"): dx, dy = -dy, -dx
+            elif here in ("\\", "B"): dx, dy = dy, dx
+            elif here in ARROW: dx, dy = ARROW[here]; p += BOOST
             path.append((x, y, "bounce"))
             if p <= 0: return "short", visits, path
             continue

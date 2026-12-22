@@ -125,7 +125,7 @@ footer a { color: var(--gold); text-underline-offset: 3px; }
       <li>Mini golf, backwards: the putt is already decided. The ball always leaves the <b>tee</b> the same way, with the power shown on it. You build the hole.</li>
       <li>Tap a piece in your tray, then tap open grass to place it. Tap a placed piece to pick it back up. Then tap <b>Putt</b> and watch.</li>
       <li><span class="ic" data-ic="/"></span> <span class="ic" data-ic="\"></span> <b>Bumpers</b> turn the ball. <span class="ic" data-ic=">"></span> <b>Boosters</b> send it their way with extra power. <span class="ic" data-ic="J"></span> A <b>ramp</b> jumps it over the next square. Wooden bumpers on the course work the same way but can't move.</li>
-      <li>Every square rolled costs 1 power, <span class="ic" data-ic=":"></span> <b>sand</b> costs 3 more, and walls bounce the ball back. <span class="ic" data-ic="~"></span> <b>Water</b> sinks it.</li>
+      <li>Every square rolled costs 1 power, <span class="ic" data-ic=":"></span> <b>sand</b> costs 3 more, and walls bounce the ball back (straight into any piece it's sitting on, which turns it again). <span class="ic" data-ic="~"></span> <b>Water</b> sinks it.</li>
       <li><span class="ic" data-ic="w"></span> <b>Windmills</b> turn once for every square the ball rolls. Blades straight up and across block the way; blades on a slant let it through.</li>
       <li>The ball drops in the <b>cup</b> only if it's going slow enough (4 power or less). Faster than that, it lips out and keeps rolling.</li>
       <li>Each putt is a stroke; par is 2. A hint locks one piece into place and costs a stroke. Every puzzle has exactly one answer, and you'll need every piece.</li>
@@ -236,8 +236,13 @@ footer a { color: var(--gold); text-underline-offset: 3px; }
       t++;
       var c = cellAt(nx, ny, pieces);
       if (blockedCell(c, t)) {
+        var ox = dx, oy = dy;
         dx = -dx; dy = -dy; p--;
-        path.push({ x: x, y: y, ev: "bounce", p: p, t: t, bx: dx, by: dy });
+        /* bouncing back onto a piece hits that piece again */
+        if (here === "/" || here === "F") { var a0 = dx; dx = -dy; dy = -a0; }
+        else if (here === "\\" || here === "B") { var b0 = dx; dx = dy; dy = b0; }
+        else if (ARROWS[here]) { dx = ARROWS[here][0]; dy = ARROWS[here][1]; p += BOOST; }
+        path.push({ x: x, y: y, ev: "bounce", p: p, t: t, bx: -ox, by: -oy });
         if (p <= 0) return { res: "short", path: path, lipped: lipped };
         continue;
       }
