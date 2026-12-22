@@ -14,7 +14,8 @@ Rules (the game's JS uses the same ones):
 - Cup (O): drops in if the ball arrives with LIP power or less left; faster than that it lips out and keeps rolling.
 - Bumpers turn the ball 90 degrees: "/" and "\\" (pieces), F and B (fixed "/" and "\\" on the course).
 - Boosters (^ v < >, pieces) send the ball in their arrow's direction and add BOOST power.
-- Ramp (J, piece): the ball leaves it flying, lands two squares on (1 tick), clearing whatever is between.
+- Ramps (A Y Q P = facing up, down, left, right; pieces): a ball rolling the way the ramp faces leaves it flying
+  and lands two squares on (1 tick), clearing whatever is between. From any other direction a ramp is flat ground.
   If the landing square is a wall or off the course, it bounces back like a wall.
 Cell codes: . grass, S tee, O cup, # wall, ~ water, : sand, w/m windmill, F/B fixed bumpers."""
 import random, json, sys
@@ -22,6 +23,7 @@ import random, json, sys
 LIP, BOOST, MAXT = 4, 4, 160
 D = {"U": (0, -1), "D": (0, 1), "L": (-1, 0), "R": (1, 0)}
 ARROW = {"^": (0, -1), "v": (0, 1), "<": (-1, 0), ">": (1, 0)}
+RAMP = {"A": (0, -1), "Y": (0, 1), "Q": (-1, 0), "P": (1, 0)}  # ramps facing up, down, left, right
 
 def sim(rows, tee, d, power, pieces):
     """pieces: {(x, y): code}. Returns (result, visits, path). result: sunk/water/short/loop.
@@ -36,7 +38,7 @@ def sim(rows, tee, d, power, pieces):
         return c == "#" or (c == "w" and tick % 2 == 0) or (c == "m" and tick % 2 == 1)
     while t < MAXT:
         here = cell(x, y)
-        jump = here == "J" and path[-1][2] != "bounce"
+        jump = here in RAMP and RAMP[here] == (dx, dy)
         step = 2 if jump else 1
         nx, ny = x + dx * step, y + dy * step
         t += 1
@@ -119,7 +121,7 @@ def make(rng, W, H, k, opts):
         s = free()
         if s: g[s[1]][s[0]] = rng.choice("wm")
     rows = ["".join(r) for r in g]
-    tray = [rng.choice(opts["pieces"]) for _ in range(k)]
+    tray = [rng.choice(list(RAMP)) if c == "R*" else c for c in (rng.choice(opts["pieces"]) for _ in range(k))]
     power = rng.randint(*opts["power"])
     if sim(rows, tee, D[d], power, {})[0] == "sunk": return None
     sols = solutions(rows, tee, D[d], power, tray)
@@ -128,6 +130,12 @@ def make(rng, W, H, k, opts):
     res, visits, path = sim(rows, tee, D[d], power, sol)
     # interesting: the ball should travel a decent way, and hit each feature the course offers
     if len(path) < opts["minlen"]: return None
+    entered = [sq for _, sq in visits]
+    if any(entered.count(sq) > 1 for sq in sol): return None
+    for i in range(1, len(path)):
+        if path[i][2] == "jump":
+            mid = ((path[i - 1][0] + path[i][0]) // 2, (path[i - 1][1] + path[i][1]) // 2)
+            if mid in sol: return None
     touched = {rows[y][x] for _, (x, y) in visits if 0 <= y < H}
     if opts.get("need_mill") and not (touched & set("wm")): return None
     if opts.get("need_fixed") and not (touched & set("FB")): return None
@@ -140,9 +148,9 @@ def make(rng, W, H, k, opts):
 LEVELS = [
     dict(k=2, pieces=["/", "\\"], walls=(1, 3), water=(1, 2), sand=(0, 1), fixed=(0, 0), mills=(0, 0), power=(9, 13), minlen=9),
     dict(k=3, pieces=["/", "\\", "^", ">", "<"], walls=(2, 4), water=(1, 3), sand=(0, 1), fixed=(0, 1), mills=(0, 0), power=(9, 13), minlen=12),
-    dict(k=3, pieces=["/", "\\", "J"], walls=(2, 4), water=(2, 4), sand=(0, 1), fixed=(0, 1), mills=(1, 2), power=(10, 14), minlen=12, need_mill=True),
-    dict(k=4, pieces=["/", "\\", "J", ">", "<", "^"], walls=(2, 5), water=(2, 4), sand=(1, 2), fixed=(0, 1), mills=(0, 1), power=(11, 16), minlen=15, need_jump=True),
-    dict(k=4, pieces=["/", "\\", "J", ">", "<", "^", "v"], walls=(3, 5), water=(2, 4), sand=(1, 2), fixed=(1, 2), mills=(1, 2), power=(12, 17), minlen=16, need_mill=True, need_fixed=True),
+    dict(k=3, pieces=["/", "\\", "R*"], walls=(2, 4), water=(2, 4), sand=(0, 1), fixed=(0, 1), mills=(1, 2), power=(10, 14), minlen=12, need_mill=True, need_jump=True),
+    dict(k=4, pieces=["/", "\\", "R*", ">", "<", "^"], walls=(2, 5), water=(2, 4), sand=(1, 2), fixed=(0, 1), mills=(0, 1), power=(11, 16), minlen=15, need_jump=True),
+    dict(k=4, pieces=["/", "\\", "R*", ">", "<", "^", "v"], walls=(3, 5), water=(2, 4), sand=(1, 2), fixed=(1, 2), mills=(1, 2), power=(12, 17), minlen=16, need_mill=True, need_fixed=True),
 ]
 
 if __name__ == "__main__":

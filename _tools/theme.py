@@ -44,6 +44,7 @@ CSS = (
     f"@media (prefers-color-scheme: dark) {{ :root:not([data-theme=\"light\"]) {{ {_vars(DARK)} color-scheme: dark; }} }}\n"
     f":root[data-theme=\"dark\"] {{ {_vars(DARK)} color-scheme: dark; }}\n"
     ".title .fg, .wordmark .fg, .ph .fg { fill: var(--title-fg); } .title .sh, .wordmark .sh, .ph .sh { fill: var(--title-sh); }\n"
+    ".go.alt { color: var(--bg); }\n"
     ".mode { appearance: none; display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; flex: none;"
     " border: 2px solid var(--edge); border-radius: 999px; background: var(--panel); color: var(--ink); cursor: pointer; }\n"
     ".mode:hover { border-color: var(--ink); }\n"

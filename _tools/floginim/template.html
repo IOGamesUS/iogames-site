@@ -124,7 +124,7 @@ footer a { color: var(--gold); text-underline-offset: 3px; }
     <ul>
       <li>Mini golf, backwards: the putt is already decided. The ball always leaves the <b>tee</b> the same way, with the power shown on it. You build the hole.</li>
       <li>Tap a piece in your tray, then tap open grass to place it. Tap a placed piece to pick it back up. Then tap <b>Putt</b> and watch.</li>
-      <li><span class="ic" data-ic="/"></span> <span class="ic" data-ic="\"></span> <b>Bumpers</b> turn the ball. <span class="ic" data-ic=">"></span> <b>Boosters</b> send it their way with extra power. <span class="ic" data-ic="J"></span> A <b>ramp</b> jumps it over the next square. Wooden bumpers on the course work the same way but can't move.</li>
+      <li><span class="ic" data-ic="/"></span> <span class="ic" data-ic="\"></span> <b>Bumpers</b> turn the ball. <span class="ic" data-ic=">"></span> <b>Boosters</b> send it their way with extra power. <span class="ic" data-ic="A"></span> A <b>ramp</b> jumps it over the next square, but only when the ball rolls up it the way it faces; from any other side it's flat ground. Wooden bumpers on the course work the same way but can't move.</li>
       <li>Every square rolled costs 1 power, <span class="ic" data-ic=":"></span> <b>sand</b> costs 3 more, and walls bounce the ball back (straight into any piece it's sitting on, which turns it again). <span class="ic" data-ic="~"></span> <b>Water</b> sinks it.</li>
       <li><span class="ic" data-ic="w"></span> <b>Windmills</b> turn once for every square the ball rolls. Blades straight up and across block the way; blades on a slant let it through.</li>
       <li>The ball drops in the <b>cup</b> only if it's going slow enough (4 power or less). Faster than that, it lips out and keeps rolling.</li>
@@ -182,7 +182,8 @@ footer a { color: var(--gold); text-underline-offset: 3px; }
   var PUZZLES = dec("{{DATA}}");
   var DIR = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] };
   var ARROWS = { "^": [0, -1], "v": [0, 1], "<": [-1, 0], ">": [1, 0] };
-  var NAME = { "/": "bumper", "\\": "bumper", "^": "booster, up", "v": "booster, down", "<": "booster, left", ">": "booster, right", "J": "ramp" };
+  var RAMPS = { A: [0, -1], Y: [0, 1], Q: [-1, 0], P: [1, 0] };
+  var NAME = { "/": "bumper", "\\": "bumper", "^": "booster, up", "v": "booster, down", "<": "booster, left", ">": "booster, right", "A": "ramp, facing up", "Y": "ramp, facing down", "Q": "ramp, facing left", "P": "ramp, facing right" };
   function store(k, v) { try { if (v === undefined) { var r = localStorage.getItem(k); return r ? JSON.parse(r) : null; } localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
   function $(id) { return document.getElementById(id); }
 
@@ -196,7 +197,14 @@ footer a { color: var(--gold); text-underline-offset: 3px; }
     return '<svg viewBox="0 0 10 10" aria-hidden="true"><rect x="1.2" y="1.2" width="7.6" height="7.6" rx="1.4" fill="var(--boost)" stroke="#0a0812" stroke-width=".7"/>' +
       '<g transform="rotate(' + rot + ' 5 5)" fill="none" stroke="#0a0812" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,5.2 5,3.2 7,5.2"/><polyline points="3,7.4 5,5.4 7,7.4"/></g></svg>';
   }
-  var RAMP = '<svg viewBox="0 0 10 10" aria-hidden="true"><polygon points="1.3,8.2 8.7,8.2 8.7,3" fill="var(--piece)" stroke="#0a0812" stroke-width=".7" stroke-linejoin="round"/><line x1="3" y1="7.2" x2="7.8" y2="4.2" stroke="#fff" stroke-width=".5" opacity=".7"/></svg>';
+  function ramp(code) {
+    /* drawn facing up: low edge at the bottom, the lip at the top; turned to face its way */
+    var rot = { A: 0, P: 90, Y: 180, Q: 270 }[code];
+    return '<svg viewBox="0 0 10 10" aria-hidden="true"><g transform="rotate(' + rot + ' 5 5)">' +
+      '<polygon points="1.6,8.8 8.4,8.8 7.6,1.6 2.4,1.6" fill="var(--piece)" stroke="#0a0812" stroke-width=".7" stroke-linejoin="round"/>' +
+      '<polygon points="2.4,1.6 7.6,1.6 7.4,3 2.6,3" fill="#fff" opacity=".85"/>' +
+      '<polyline points="3.5,7 5,5.5 6.5,7" fill="none" stroke="#0a0812" stroke-width=".8" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
+  }
   var CUP = '<svg viewBox="0 0 10 10" aria-hidden="true"><ellipse cx="5" cy="6.6" rx="2.3" ry="1.5" fill="#0a0812"/><line x1="5.6" y1="6.3" x2="5.6" y2="1.2" stroke="#f4f4f4" stroke-width=".45"/><polygon points="5.8,1.2 8.6,2.1 5.8,3" fill="#e8343f"/></svg>';
   var WATER = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 4c1-.8 2-.8 3 0s2 .8 3 0M2.5 7c1-.8 2-.8 3 0s2 .8 3 0" fill="none" stroke="#fff" stroke-width=".55" stroke-linecap="round" opacity=".6"/></svg>';
   var SAND = '<svg viewBox="0 0 10 10" aria-hidden="true"><g fill="#b98f3e"><circle cx="2.5" cy="3" r=".45"/><circle cx="6.5" cy="2.4" r=".4"/><circle cx="4.5" cy="5.4" r=".45"/><circle cx="7.6" cy="6.8" r=".4"/><circle cx="2.8" cy="7.6" r=".4"/></g></svg>';
@@ -215,7 +223,7 @@ footer a { color: var(--gold); text-underline-offset: 3px; }
     if (code === "/" || code === "\\") return bumper(code, "var(--piece)");
     if (code === "F" || code === "B") return bumper(code === "F" ? "/" : "\\", "var(--rail)");
     if (ARROWS[code]) return booster(code);
-    if (code === "J") return RAMP;
+    if (RAMPS[code]) return ramp(code);
     return "";
   }
 
@@ -231,7 +239,7 @@ footer a { color: var(--gold); text-underline-offset: 3px; }
     var path = [{ x: x, y: y, ev: "start", p: p, t: 0 }], lipped = false;
     while (t < MAXT) {
       var here = cellAt(x, y, pieces);
-      var jump = here === "J" && path[path.length - 1].ev !== "bounce";
+      var jump = !!RAMPS[here] && RAMPS[here][0] === dx && RAMPS[here][1] === dy;
       var step = jump ? 2 : 1, nx = x + dx * step, ny = y + dy * step;
       t++;
       var c = cellAt(nx, ny, pieces);
