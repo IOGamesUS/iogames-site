@@ -48,9 +48,9 @@ button { font: inherit; color: inherit; }
 .proto { display: flex; align-items: center; gap: 8px; }
 .proto button { min-width: 36px; min-height: 32px; background: var(--panel); border: 2px solid var(--edge); color: var(--ink); cursor: pointer; }
 .proto button:disabled { opacity: .35; cursor: default; }
-details.how { background: var(--panel); border: 2px solid var(--edge); padding: 10px 14px; }
-details.how summary { cursor: pointer; font: 600 .8125rem/1.4 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
-details.how ul { margin: 10px 0 2px; padding-left: 18px; display: grid; gap: 6px; font-size: .9375rem; }
+.how { background: var(--panel); border: 2px solid var(--edge); padding: 10px 14px; }
+.how summary { cursor: pointer; font: 600 .8125rem/1.4 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
+.how ul { margin: 10px 0 2px; padding-left: 18px; display: grid; gap: 6px; font-size: .9375rem; }
 .key { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -2px; border: 1px solid var(--edge); }
 
 /* the rink: boards around a grid of ice squares, with the puck as a layer on top */
@@ -106,9 +106,19 @@ details.how ul { margin: 10px 0 2px; padding-left: 18px; display: grid; gap: 6px
 footer { font: .75rem/1.5 var(--mono); color: var(--muted); text-align: center; }
 footer a { color: var(--gold); text-underline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .puck { transition: none; } }
+.meta-r { display: inline-flex; align-items: center; gap: 10px; }
+.info { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid var(--edge); background: var(--panel); color: var(--ink); font: italic 800 1rem/1 Georgia, "Times New Roman", serif; cursor: pointer; }
+.info:hover { border-color: var(--ink); }
+dialog.howd { width: min(460px, calc(100vw - 32px)); max-height: 85vh; margin: auto; padding: 0; border: 3px solid var(--frame, var(--edge)); border-radius: 12px; background: var(--panel); color: var(--ink); box-shadow: 6px 6px 0 var(--shadow); overflow: auto; }
+dialog.howd::backdrop { background: rgba(5, 10, 20, .6); }
+.howd-in { padding: 14px 16px 18px; }
+.howd-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+.howd-h h2 { margin: 0; font: 800 1.0625rem/1.2 var(--body); color: var(--gold); }
+.howd-x { flex: none; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 2px solid var(--edge); background: var(--cell); color: var(--ink); font: 700 1.375rem/1 var(--body); cursor: pointer; }
+.howd ul { margin: 0 !important; }
 .topr { display: flex; align-items: center; gap: 12px; }
 .past-note { margin: 0; padding: 10px 14px; background: var(--given-bg); border: 2px solid var(--given-edge); font: .8125rem/1.45 var(--mono); }
-.iog-wait main > *:not(.top):not(.meta) { visibility: hidden; }
+.iog-wait main > *:not(.top):not(.meta):not(dialog) { visibility: hidden; }
 .past-note a { color: var(--gold); font-weight: 700; white-space: nowrap; text-underline-offset: 3px; }
 #again { display: none !important; }
 </style>
@@ -142,12 +152,11 @@ footer a { color: var(--gold); text-underline-offset: 3px; }
       <button id="next" type="button" aria-label="Next puzzle">&rsaquo;</button>
     </div>
     <span id="shape"></span>
-    <span class="clock" id="clock" aria-label="Time">0:00</span>
+    <span class="meta-r"><span class="clock" id="clock" aria-label="Time">0:00</span><button class="info" id="howBtn" type="button" aria-label="How to play" aria-haspopup="dialog">i</button></span>
   </div>
 
   <p class="past-note" id="pastNote" hidden></p>
-  <details class="how" id="how">
-    <summary>How to play</summary>
+  <dialog class="how howd" id="how" aria-labelledby="howT"><div class="howd-in"><div class="howd-h"><h2 id="howT">How to play</h2><button class="howd-x" type="button" aria-label="Close">&times;</button></div>
     <ul>
       <li>Swipe on the rink, use the arrows or your keyboard to shoot the puck. It slides until it hits the boards or a cone.</li>
       <li><b>Teammates</b> catch the puck: it stops on them and that counts as a pass. Pass to every teammate.</li>
@@ -155,7 +164,7 @@ footer a { color: var(--gold); text-underline-offset: 3px; }
       <li><b>Thin ice</b> (darker, with a streak) cracks when the puck crosses it. Cross a cracked square again and the puck sinks: tap <b>Undo</b>.</li>
       <li>Fastest time wins. Undo and Restart are free; each hint adds 10 seconds.</li>
     </ul>
-  </details>
+  </div></dialog>
 
   <div class="rink-wrap"><div class="rink" id="rink" role="grid" aria-label="Rink"></div></div>
 
@@ -439,7 +448,7 @@ footer a { color: var(--gold); text-underline-offset: 3px; }
     function fallback() { var r = document.createRange(); r.selectNodeContents($("sharePre")); var s = getSelection(); s.removeAllRanges(); s.addRange(r); done(false); }
     try { navigator.clipboard.writeText(t).then(function () { done(true); }, fallback); } catch (e) { fallback(); }
   });
-  if (!store(KEY + ":seen")) { $("how").open = true; store(KEY + ":seen", 1); }
+  if (!store(KEY + ":seen")) { window.IOG_HOW_FIRST = true; store(KEY + ":seen", 1); }
   function indexOf(id) { for (var i = 0; i < PUZZLES.length; i++) if (PUZZLES[i].id === id) return i; return -1; }
   var ARCH = false;
   if (LIVE) {
@@ -480,6 +489,18 @@ footer a { color: var(--gold); text-underline-offset: 3px; }
 </script>
 <script>
 (function () {
+  /* How to play is a pop-up: the i next to the timer opens it; it shows by itself once, for a brand new player */
+  var d = document.getElementById("how"), b = document.getElementById("howBtn");
+  if (!d || !b || !d.showModal) { if (b) b.hidden = true; return; }
+  function open() { if (!d.open) d.showModal(); }
+  b.addEventListener("click", open);
+  d.querySelector(".howd-x").addEventListener("click", function () { d.close(); });
+  d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
+  if (window.IOG_HOW_FIRST) open();
+})();
+</script>
+<script>
+(function () {
   /* light/dark toggle: remembered on this device; until tapped, the page follows the device setting */
   var root = document.documentElement;
   function dark() { return root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; }
@@ -496,28 +517,6 @@ footer a { color: var(--gold); text-underline-offset: 3px; }
 })();
 </script>
 <script>
-/* "How to play" stays out of the way: it opens only for a brand new player, closes as soon as they
-   start playing, and remembers whether the player last left it open or closed. */
-(function () {
-  var KEY = "iogames-as", how = document.getElementById("how");
-  if (!how) return;
-  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-  function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  var pref = get(KEY + ":how"), played = !!get(KEY + ":stats");
-  if (pref === "open") how.open = true;
-  else if (pref === "closed" || played) how.open = false;
-  var auto = true;
-  how.addEventListener("toggle", function () { if (auto) return; set(KEY + ":how", how.open ? "open" : "closed"); });
-  setTimeout(function () { auto = false; }, 0);
-  document.addEventListener("pointerdown", function first(e) {
-    if (how.contains(e.target)) return;
-    var a = e.target.closest && e.target.closest("a");
-    if (a) return;
-    document.removeEventListener("pointerdown", first, true);
-    if (how.open && pref !== "open") { auto = true; how.open = false; set(KEY + ":how", "closed"); setTimeout(function () { auto = false; }, 0); }
-  }, true);
-})();
-
 /* IO Games: shown under every finished puzzle, today's or a past one.
    Adds "how you stack up" (percentile and a leaderboard for that puzzle), links to the other daily puzzles,
    and a "Past puzzles" list so earlier puzzles can be played any time.
@@ -525,7 +524,7 @@ footer a { color: var(--gold); text-underline-offset: 3px; }
 (function () {
   "use strict";
   var API = "https://script.google.com/macros/s/AKfycbzxlJIAAwQbGZ2rSdf8uBiRgskIYVQDvIWddeXoB1oAFMRCLFsgr0P7StOB6naYKIwz/exec", CUR = "assist";
-  var GAMES = [{"id": "wordtangle", "name": "WordTangle", "key": "iogames-wt"}, {"id": "pemdash", "name": "Pemdash", "key": "iogames-pz"}, {"id": "meld", "name": "Rummy Run", "key": "iogames-md"}, {"id": "crazypath", "name": "Crazy Path", "key": "iogames-cp"}, {"id": "pokerrows", "name": "Poker Rows", "key": "iogames-pr"}, {"id": "nextinline", "name": "Next in Line", "key": "iogames-nl"}, {"id": "scales", "name": "Scales", "key": "iogames-sc"}, {"id": "assist", "name": "Assist", "key": "iogames-as"}];
+  var GAMES = [{"id": "wordtangle", "name": "WordTangle", "key": "iogames-wt"}, {"id": "pemdash", "name": "Pemdash", "key": "iogames-pz"}, {"id": "meld", "name": "Rummy Run", "key": "iogames-md"}, {"id": "crazypath", "name": "Crazy Path", "key": "iogames-cp"}, {"id": "pokerrows", "name": "Poker Rows", "key": "iogames-pr"}, {"id": "nextinline", "name": "Next in Line", "key": "iogames-nl"}, {"id": "scales", "name": "Scales", "key": "iogames-sc"}, {"id": "assist", "name": "Assist", "key": "iogames-as"}, {"id": "floginim", "name": "Floginim", "key": "iogames-fg"}];
   function get(k) { try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
   function fmt(s) { var m = Math.floor(s / 60), x = s % 60; return m + ":" + (x < 10 ? "0" : "") + x; }
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }

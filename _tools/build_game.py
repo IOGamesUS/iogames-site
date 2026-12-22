@@ -11,8 +11,43 @@ src = open(os.path.join(here, "home", "build.py")).read().split("wordmark = ")[0
 exec(src, ns)
 title = ns["word_svg"]({"wordtangle": "WORDTANGLE", "pemdash": "PEMDASH", "meld": "RUMMY RUN", "crazypath": "CRAZY PATH", "pokerrows": "POKER ROWS", "nextinline": "NEXT IN LINE", "scales": "SCALES", "floginim": "FLOGINIM", "assist": "ASSIST"}[game], "title", "#f2c14e", "#7a4a1c", {"wordtangle": "WordTangle", "pemdash": "Pemdash", "meld": "Rummy Run", "crazypath": "Crazy Path", "pokerrows": "Poker Rows", "nextinline": "Next in Line", "scales": "Scales", "assist": "Assist", "floginim": "Floginim"}[game])
 title = theme.recolor_svg(title)
+HOW_OPEN = ('<dialog class="how howd" id="how" aria-labelledby="howT"><div class="howd-in"><div class="howd-h"><h2 id="howT">How to play</h2>'
+            '<button class="howd-x" type="button" aria-label="Close">&times;</button></div>')
+HOW_CSS = """.meta-r { display: inline-flex; align-items: center; gap: 10px; }
+.info { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid var(--edge); background: var(--panel); color: var(--ink); font: italic 800 1rem/1 Georgia, "Times New Roman", serif; cursor: pointer; }
+.info:hover { border-color: var(--ink); }
+dialog.howd { width: min(460px, calc(100vw - 32px)); max-height: 85vh; margin: auto; padding: 0; border: 3px solid var(--frame, var(--edge)); border-radius: 12px; background: var(--panel); color: var(--ink); box-shadow: 6px 6px 0 var(--shadow); overflow: auto; }
+dialog.howd::backdrop { background: rgba(5, 10, 20, .6); }
+.howd-in { padding: 14px 16px 18px; }
+.howd-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+.howd-h h2 { margin: 0; font: 800 1.0625rem/1.2 var(--body); color: var(--gold); }
+.howd-x { flex: none; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 2px solid var(--edge); background: var(--cell); color: var(--ink); font: 700 1.375rem/1 var(--body); cursor: pointer; }
+.howd ul { margin: 0 !important; }
+"""
+HOW_JS = """(function () {
+  /* How to play is a pop-up: the i next to the timer opens it; it shows by itself once, for a brand new player */
+  var d = document.getElementById("how"), b = document.getElementById("howBtn");
+  if (!d || !b || !d.showModal) { if (b) b.hidden = true; return; }
+  function open() { if (!d.open) d.showModal(); }
+  b.addEventListener("click", open);
+  d.querySelector(".howd-x").addEventListener("click", function () { d.close(); });
+  d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
+  if (window.IOG_HOW_FIRST) open();
+})();"""
+def howpopup(h):
+    h = h.replace('<span class="clock" id="clock" aria-label="Time">0:00</span>',
+                  '<span class="meta-r"><span class="clock" id="clock" aria-label="Time">0:00</span>'
+                  '<button class="info" id="howBtn" type="button" aria-label="How to play" aria-haspopup="dialog">i</button></span>', 1)
+    h, n = re.subn(r'<details class="how" id="how">\s*<summary>[^<]*</summary>(.*?)</details>',
+                   lambda m: HOW_OPEN + m.group(1) + "</div></dialog>", h, count=1, flags=re.S)
+    assert n == 1 and 'id="howBtn"' in h, "how-to-play box or timer not found"
+    h = h.replace('$("how").open = true', "window.IOG_HOW_FIRST = true").replace("details.how", ".how")
+    h = h.replace("</style>", HOW_CSS + "</style>", 1)
+    return h.replace("</body>", "<script>\n" + HOW_JS + "\n</script>\n</body>", 1)
+
 def themed(h, link):
-    """light/dark look, and the mode toggle next to the header link"""
+    """light/dark look, the mode toggle next to the header link, and How to play as a pop-up"""
+    h = howpopup(h)
     h = h.replace('<a class="home" href="/">IO Games</a>', '<span class="topr">' + link + theme.TOGGLE + '</span>', 1)
     h = h.replace("</style>", ".topr { display: flex; align-items: center; gap: 12px; }\n</style>", 1)
     return theme.apply(h)
@@ -83,8 +118,9 @@ html, n = re.subn(r"  if \(LIVE\) \{\n.*?\n  \} else \{", lambda m: NEW_LIVE, ht
 assert n == 1, "live block not found"
 html = html.replace('store(KEY + ":stats", ', 'ARCH || store(KEY + ":stats", ').replace('store(KEY + ":last", P.id)', 'ARCH || store(KEY + ":last", P.id)')
 assert 'ARCH || store(KEY + ":stats", ' in html
-html = html.replace('<details class="how" id="how">', '<p class="past-note" id="pastNote" hidden></p>\n  <details class="how" id="how">', 1)
-html = html.replace("</style>", ".past-note { margin: 0; padding: 10px 14px; background: var(--given-bg); border: 2px solid var(--given-edge); font: .8125rem/1.45 var(--mono); }\n.iog-wait main > *:not(.top):not(.meta) { visibility: hidden; }\n.past-note a { color: var(--gold); font-weight: 700; white-space: nowrap; text-underline-offset: 3px; }\n</style>", 1)
+html = html.replace(HOW_OPEN, '<p class="past-note" id="pastNote" hidden></p>\n  ' + HOW_OPEN, 1)
+assert 'id="pastNote"' in html
+html = html.replace("</style>", ".past-note { margin: 0; padding: 10px 14px; background: var(--given-bg); border: 2px solid var(--given-edge); font: .8125rem/1.45 var(--mono); }\n.iog-wait main > *:not(.top):not(.meta):not(dialog) { visibility: hidden; }\n.past-note a { color: var(--gold); font-weight: 700; white-space: nowrap; text-underline-offset: 3px; }\n</style>", 1)
 # live pages: no "Reset puzzle", so a finished puzzle is counted once
 html = html.replace("</style>", "#again { display: none !important; }\n</style>", 1)
 assert "\u2014" not in html

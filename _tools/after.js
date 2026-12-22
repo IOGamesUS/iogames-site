@@ -1,25 +1,3 @@
-/* "How to play" stays out of the way: it opens only for a brand new player, closes as soon as they
-   start playing, and remembers whether the player last left it open or closed. */
-(function () {
-  var KEY = "{{KEY}}", how = document.getElementById("how");
-  if (!how) return;
-  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-  function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  var pref = get(KEY + ":how"), played = !!get(KEY + ":stats");
-  if (pref === "open") how.open = true;
-  else if (pref === "closed" || played) how.open = false;
-  var auto = true;
-  how.addEventListener("toggle", function () { if (auto) return; set(KEY + ":how", how.open ? "open" : "closed"); });
-  setTimeout(function () { auto = false; }, 0);
-  document.addEventListener("pointerdown", function first(e) {
-    if (how.contains(e.target)) return;
-    var a = e.target.closest && e.target.closest("a");
-    if (a) return;
-    document.removeEventListener("pointerdown", first, true);
-    if (how.open && pref !== "open") { auto = true; how.open = false; set(KEY + ":how", "closed"); setTimeout(function () { auto = false; }, 0); }
-  }, true);
-})();
-
 /* IO Games: shown under every finished puzzle, today's or a past one.
    Adds "how you stack up" (percentile and a leaderboard for that puzzle), links to the other daily puzzles,
    and a "Past puzzles" list so earlier puzzles can be played any time.
