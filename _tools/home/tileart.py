@@ -74,3 +74,10 @@ ART["assist"] = ('<rect class="p ko" x="8" y="6" width="104" height="60" rx="10"
                  '<polyline class="line" points="24,54 24,26 92,26 92,44 60,44 60,15" fill="none"/>'
                  '<circle class="k" cx="24" cy="54" r="5"/><circle class="s ko" cx="92" cy="26" r="5"/><circle class="s ko" cx="60" cy="44" r="5"/>')
 
+
+# Floginim: the putt's dashed route off two bumpers into the cup
+ART["floginim"] = ('<rect class="p ko" x="8" y="6" width="104" height="60" rx="8"/>'
+                   '<polyline class="line" points="24,54 24,18 92,18 92,44" fill="none"/>'
+                   '<polygon class="a ko" points="16,22 21,27 32,16 27,11"/><polygon class="a ko" points="85,16 96,27 101,22 90,11"/>'
+                   '<ellipse class="k" cx="92" cy="50" rx="7" ry="4"/><rect class="k" x="94" y="30" width="2" height="19"/><polygon class="a ko" points="96,30 106,34 96,38"/>'
+                   '<circle class="s ko" cx="24" cy="56" r="5"/>')

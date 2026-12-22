@@ -160,6 +160,7 @@ HOME_GAMES = [
     ("pokerrows", "iogames-pr", "Poker Rows", "Logic", "Make every line's poker hand.", '<div class="mini row" aria-hidden="true"><u class="f" style="color:#e8604c">9&hearts;&#xFE0E;</u><u class="f" style="color:#ece6d6">9&spades;&#xFE0E;</u><b style="color:#f2c14e;font-size:.6875rem">PAIR</b></div>'),
     ("nextinline", "iogames-nl", "Next in Line", "Patterns", "Spot the rule, draw what comes next.", '<div class="mini" aria-hidden="true"><i class="r"></i><i class="v"></i><i class="v"></i><i class="v"></i><i class="v"></i><i class="v"></i><i class="r"></i><i class="v"></i><i class="v"></i><i class="v"></i><i class="v"></i><i class="v"></i><i class="r"></i><i class="v"></i><i class="v"></i><i class="v"></i><i class="v"></i><i class="v"></i><i class="c"></i><i class="v"></i></div>'),
     ("scales", "iogames-sc", "Scales", "Reasoning", "Balance the shapes, find the weight.", '<div class="mini row" aria-hidden="true"><b style="color:#f2c14e">&#9679;</b><b style="color:#e8604c">&#9650;</b><b style="color:#a59fb8">=</b><b style="color:#5fbfb2">&#9632;&#9632;</b></div>'),
+    ("floginim", "iogames-fg", "Floginim", "Trick shots", "Mini golf backwards: build the hole.", ""),
     ("assist", "iogames-as", "Assist", "Spatial", "Pass to every teammate, then score.", '<div class="mini" aria-hidden="true"><i class="k"></i><i class="k"></i><i class="k"></i><i class="r"></i><i class="k"></i><i class="k"></i><i class="c"></i><i class="k"></i><i class="k"></i><i class="k"></i><i class="k"></i><i class="k"></i><i class="k"></i><i class="k"></i><i class="c"></i><i class="g"></i><i class="k"></i><i class="k"></i><i class="k"></i><i class="k"></i></div>'),
 ]
 _root = _os.path.dirname(_os.path.abspath(OUT)) if OUT else "."
@@ -167,7 +168,7 @@ _live = [g for g in HOME_GAMES if _os.environ.get("PREVIEW_ALL") or _os.path.exi
 # tile color for each game: (light mode, dark mode)
 TILE_COLORS = {"wordtangle": ("#ff5b3a", "#ff4f6d"), "pemdash": ("#4a74ff", "#5b8cff"), "meld": ("#ffc83a", "#ffd23f"),
                "crazypath": ("#1fb37f", "#3ee08f"), "pokerrows": ("#ff86b9", "#ff8fd2"), "nextinline": ("#22b8d6", "#3fd7ff"),
-               "scales": ("#ff9a2e", "#ff9b3d"), "assist": ("#8fd8ff", "#b9f2ff")}
+               "scales": ("#ff9a2e", "#ff9b3d"), "assist": ("#8fd8ff", "#b9f2ff"), "floginim": ("#a3e05f", "#b5f27a")}
 def _tile(g):
     gid, key, name, kind, desc, _mini = g
     cl, cd = TILE_COLORS[gid]
@@ -357,8 +358,8 @@ a:focus-visible, .btn:focus-visible {{ outline: 3px solid var(--teal); outline-o
 :root[data-theme="dark"] .game {{ --c: var(--cd); --t-ink: #06121f; --art-p: #06121f; --art-k: #eaf2ff; --art-a: #eaf2ff; --art-s: rgba(6,18,31,.35); --art-line: #06121f; border: 0; box-shadow: 0 0 0 3px #06121f, 0 0 22px color-mix(in srgb, var(--c) 40%, transparent); }}
 @media (prefers-color-scheme: dark) {{ :root:not([data-theme="light"]) .game:hover {{ transform: translateY(-2px); box-shadow: 0 0 0 3px #06121f, 0 0 28px color-mix(in srgb, var(--c) 55%, transparent); }} }}
 :root[data-theme="dark"] .game:hover {{ transform: translateY(-2px); box-shadow: 0 0 0 3px #06121f, 0 0 28px color-mix(in srgb, var(--c) 55%, transparent); }}
-@media (prefers-color-scheme: dark) {{ :root:not([data-theme="light"]) .game[data-game="assist"] .art .line {{ stroke: #eaf2ff; }} }}
-:root[data-theme="dark"] .game[data-game="assist"] .art .line {{ stroke: #eaf2ff; }}
+@media (prefers-color-scheme: dark) {{ :root:not([data-theme="light"]) .game[data-game="assist"] .art .line, :root:not([data-theme="light"]) .game[data-game="floginim"] .art .line {{ stroke: #eaf2ff; }} }}
+:root[data-theme="dark"] .game[data-game="assist"] .art .line, :root[data-theme="dark"] .game[data-game="floginim"] .art .line {{ stroke: #eaf2ff; }}
 @media (prefers-color-scheme: dark) {{ :root:not([data-theme="light"]) .game.done {{ --c: #1a3358; --t-ink: #9cb3d1; --art-p: #24426f; --art-k: #9cb3d1; --art-a: #9cb3d1; --art-line: #9cb3d1; --art-s: #1a3358; box-shadow: 0 0 0 3px #24426f; }} }}
 :root[data-theme="dark"] .game.done {{ --c: #1a3358; --t-ink: #9cb3d1; --art-p: #24426f; --art-k: #9cb3d1; --art-a: #9cb3d1; --art-line: #9cb3d1; --art-s: #1a3358; box-shadow: 0 0 0 3px #24426f; }}
 @media (prefers-color-scheme: dark) {{ :root:not([data-theme="light"]) .game.done::after {{ background: #3ee08f; color: #06121f; }} }}
