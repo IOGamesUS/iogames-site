@@ -642,6 +642,13 @@ dialog.howd::backdrop { background: rgba(5, 10, 20, .6); }
     return a[1] > b[1];
   }
 
+  /* the games read keys from the whole page (letters, digits, Backspace) for keyboard play;
+     keep typing inside our own text boxes away from them */
+  window.addEventListener("keydown", function (e) {
+    var t = e.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA") && t.closest && t.closest(".iog-name, .iog-fb")) e.stopPropagation();
+  }, true);
+
   /* nickname: optional, kept on this device and shown on leaderboards; the counter checks it again */
   var NAMEKEY = "iogames-name";
   function myName() { try { return localStorage.getItem(NAMEKEY) || ""; } catch (e) { return ""; } }
