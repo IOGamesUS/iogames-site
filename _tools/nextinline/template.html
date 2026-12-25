@@ -10,7 +10,7 @@
 {{ROBOTS}}
 <link rel="icon" href="{{FAVICON}}">
 <style>
-/* Layout: one phone-width column. Header, the three given frames in a row, the drawing grid for frame four, the color palette, actions, rules. */
+/* Layout: one phone-width column. Header, the given frames in a row, the drawing grid for the next frame, the color palette, actions, rules. */
 :root {
   --bg: #14111f;
   --panel: #1d1930;
@@ -49,9 +49,9 @@ details.how ul { margin: 10px 0 2px; padding-left: 18px; display: grid; gap: 6px
 .mini i.c1 { background: var(--p1); } .mini i.c2 { background: var(--p2); } .mini i.c3 { background: var(--p3); }
 .sw.c1 { background: var(--p1); } .sw.c2 { background: var(--p2); } .sw.c3 { background: var(--p3); }
 
-/* the three given frames */
-.seq { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 6px; background: var(--panel); border: 3px solid var(--edge); box-shadow: 6px 6px 0 var(--shadow); padding: 12px 10px; }
-.fr { display: grid; gap: 4px; justify-items: center; min-width: 0; }
+/* the given frames */
+.seq { display: flex; justify-content: center; align-items: center; gap: 6px; background: var(--panel); border: 3px solid var(--edge); box-shadow: 6px 6px 0 var(--shadow); padding: 12px 10px; }
+.fr { display: grid; gap: 4px; justify-items: center; min-width: 0; flex: 1 1 0; }
 .fr .k { font: 700 .6875rem/1 var(--mono); letter-spacing: .1em; color: var(--muted); }
 .mini { display: grid; gap: 2px; width: 100%; max-width: 110px; aspect-ratio: 1; background: var(--shadow); border: 2px solid var(--edge); padding: 2px; }
 .mini i { background: var(--cell); }
@@ -119,18 +119,19 @@ footer a { color: var(--gold); text-underline-offset: 3px; }
   <details class="how" id="how">
     <summary>How to play</summary>
     <ul>
-      <li>Frames 1, 2 and 3 show shapes changing step by step. Draw frame 4.</li>
-      <li>Each shape follows its own rule, the same every step. It can <b>slide</b> one square (any direction, diagonals too), <b>turn</b> a quarter or half turn, or <b>flip</b>. Its color can also <b>step</b> through gold, red and teal.</li>
-      <li>Pick a color, then tap or drag across squares. Tap a square again to clear it. <b>Copy frame 3</b> gives you a starting point.</li>
+      <li>Frames 1 to 4 show shapes moving step by step. Draw frame 5.</li>
+      <li>Each shape follows a pattern. It may <b>slide</b> one square every step, <b>speed up</b> (1 square, then 2, then 3), <b>circle</b> (turning a corner every step: right, down, left, up), or <b>take turns</b> between two moves, like slide, flip, slide, flip. Turns and flips happen in place. Its color can also step through gold, red and teal.</li>
+      <li>Shapes <b>bounce off the walls</b> like a ball, and when two shapes <b>bump</b>, they turn back the way they came. Everything moves one square at a time, together.</li>
+      <li>Pick a color, then tap or drag across squares. Tap a square again to clear it. <b>Copy last frame</b> gives you a starting point.</li>
       <li>Check as often as you like: every puzzle has one answer, and you always finish. Your score is checks plus hints, like golf: beat the par.</li>
     </ul>
   </details>
 
-  <section class="seq" id="seq" aria-label="Frames 1 to 3"></section>
+  <section class="seq" id="seq" aria-label="Frames shown so far"></section>
 
   <div class="draw-wrap">
-    <span class="k">Frame 4: your turn</span>
-    <div class="draw" id="draw" role="grid" aria-label="Draw frame 4"></div>
+    <span class="k" id="drawk">Next frame: your turn</span>
+    <div class="draw" id="draw" role="grid" aria-label="Draw the next frame"></div>
   </div>
 
   <div id="play" style="display:grid;gap:14px">
@@ -146,7 +147,7 @@ footer a { color: var(--gold); text-underline-offset: 3px; }
     </div>
     <div class="actions" style="justify-content:space-between;flex-wrap:wrap">
       <span class="strokes" id="strokes"></span>
-      <span style="display:flex;gap:8px"><button class="btn-s" id="copy" type="button">Copy frame 3</button><button class="btn-s" id="clear" type="button">Clear</button></span>
+      <span style="display:flex;gap:8px"><button class="btn-s" id="copy" type="button">Copy last frame</button><button class="btn-s" id="clear" type="button">Clear</button></span>
     </div>
     <p class="msg" id="msg" aria-live="polite"></p>
   </div>
@@ -186,7 +187,8 @@ footer a { color: var(--gold); text-underline-offset: 3px; }
 
   var P, S, idx, last = 0, color = 1, stroke = null;
   function N() { return P.n * P.n; }
-  function answer() { return P.frames[3]; }
+  function SH() { return P.frames.length - 1; }  /* frames shown; the last one is the answer */
+  function answer() { return P.frames[SH()]; }
   function fresh() { var g = []; for (var i = 0; i < P.n * P.n; i++) g.push(0); return { grid: g, locked: {}, tries: [], checks: 0, hints: 0, elapsed: 0, started: false, status: "playing" }; }
   function save() { store(KEY + ":p:" + P.id, S); }
   function load(i) {
@@ -208,14 +210,16 @@ footer a { color: var(--gold); text-underline-offset: 3px; }
   }
   function buildSeq() {
     var s = $("seq"); s.innerHTML = "";
-    for (var k = 0; k < 3; k++) {
+    $("drawk").textContent = "Frame " + (SH() + 1) + ": your turn";
+    $("draw").setAttribute("aria-label", "Draw frame " + (SH() + 1));
+    for (var k = 0; k < SH(); k++) {
       var fr = document.createElement("div"); fr.className = "fr";
       var lab = document.createElement("span"); lab.className = "k"; lab.textContent = String(k + 1);
       var g = miniGrid(P.frames[k]);
       g.setAttribute("role", "img");
       g.setAttribute("aria-label", "Frame " + (k + 1) + ": " + describe(P.frames[k]));
       fr.appendChild(lab); fr.appendChild(g); s.appendChild(fr);
-      if (k < 2) { var a = document.createElement("span"); a.className = "ar"; a.setAttribute("aria-hidden", "true"); a.textContent = "›"; s.appendChild(a); }
+      if (k < SH() - 1) { var a = document.createElement("span"); a.className = "ar"; a.setAttribute("aria-hidden", "true"); a.textContent = "›"; s.appendChild(a); }
     }
   }
   function describe(f) {
@@ -292,7 +296,7 @@ footer a { color: var(--gold); text-underline-offset: 3px; }
   function copy3() {
     if (S.status !== "playing") return;
     start();
-    for (var i = 0; i < N(); i++) if (!S.locked[i]) S.grid[i] = P.frames[2][i];
+    for (var i = 0; i < N(); i++) if (!S.locked[i]) S.grid[i] = P.frames[SH() - 1][i];
     msg(""); save(); render();
   }
   function clearAll() {

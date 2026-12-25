@@ -12,7 +12,8 @@ Not published: GitHub Pages skips folders that start with an underscore.
 - `after.js`: the panel under every finished puzzle (percentile and links to the other games), added by build_game.py.
 - `crazypath/`: built but not yet published; publish with `python3 _tools/build_game.py crazypath` once the counter lists it.
 - `pokerrows/`: built but not yet published. `gen.py` makes 3x3 and 4x4 grids with exactly one answer. Preview without the counter: `python3 _tools/build_game.py pokerrows /path/preview.html`.
-- `nextinline/`, `scales/`: built but not yet published. Every puzzle in these can always be finished (unlimited checks; score counts them).
+- `nextinline/`: version 2 (patterns, bounces and bumps; four frames shown, draw the fifth). `gen.py` keeps version 1 puzzles 1 to 3 and writes the new ladder as #4 to #35.
+- `scales/`: built. Every puzzle in these can always be finished (unlimited checks; score counts them).
 - `assist/`: built but not yet published. Time-scored; hints add 10 seconds. `gen.py` checks every rink can be finished and that thin ice matters.
 - Home page: daily puzzle tiles come from HOME_GAMES in `home/build.py`; a tile appears once its game page exists. `PREVIEW_ALL=1` shows every tile.
 
