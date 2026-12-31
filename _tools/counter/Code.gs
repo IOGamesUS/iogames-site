@@ -8,11 +8,16 @@
  * it is checked here (2 to 16 plain characters, no profanity) and kept with their results. No email addresses are stored.
  * Players can also rate a puzzle (fun, difficulty, optional comment); it goes to the Feedback tab with no name attached,
  * and anything in a comment that looks like an email address or phone number is removed before it is saved.
+ * Spellbounce (spellbounce.iogames.us) sends feedback here too, per level, without joining the daily queue (FEEDBACK_ONLY).
  */
 
 // Number of puzzles in each game's queue. Update these when new puzzles are added to the site.
 var GAMES = { wordtangle: 39, pemdash: 32, meld: 32, crazypath: 32, pokerrows: 32, nextinline: 35, scales: 32, assist: 32, floginim: 32 };
 var TZ = 'America/New_York';
+
+// Games outside the daily queue that only send feedback. The number is the highest level number accepted;
+// "Puzzle" in the Feedback tab is the level number (0 for general feedback or a player-made level).
+var FEEDBACK_ONLY = { spellbounce: 500 };
 
 // Run once from the editor: creates the sheets, sets each game to puzzle 1 and adds the nightly trigger.
 function setup() {
@@ -97,6 +102,10 @@ function doPost(e) {
   try { body = JSON.parse(e.postData.contents); } catch (err) { return done(); }
   var game = String(body.game || '');
   var puzzle = Number(body.puzzle);
+  if (body.kind === 'feedback' && Object.prototype.hasOwnProperty.call(FEEDBACK_ONLY, game)) {
+    if (!(puzzle >= 0 && puzzle <= FEEDBACK_ONLY[game] && puzzle % 1 === 0)) puzzle = 0;
+    return feedback(game, puzzle, body);
+  }
   if (!validGame(game) || !validPuzzle(game, puzzle)) return done();
   if (body.kind === 'feedback') return feedback(game, puzzle, body);
   var result = body.result === 'solved' ? 'solved' : 'failed';
