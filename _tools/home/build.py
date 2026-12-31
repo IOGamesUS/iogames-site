@@ -145,6 +145,7 @@ def favicon():
 wordmark = theme.recolor_svg(word_svg("IO GAMES", "wordmark", "#f2c14e", "#7a4a1c", "IO Games"))
 h_rummy = theme.recolor_svg(word_svg("RUMMYCRAFT", "ph", "#ece6d6", "#3a3352", "Rummycraft"))
 h_hyper = theme.recolor_svg(word_svg("HYPERBREAKS", "ph", "#ece6d6", "#3a3352", "HyperBreaks"))
+h_spell = theme.recolor_svg(word_svg("SPELLBOUNCE", "ph", "#ece6d6", "#3a3352", "Spellbounce"))
 h_daily = theme.recolor_svg(word_svg("DAILY PUZZLES", "ph", "#ece6d6", "#3a3352", "Daily puzzles"))
 h_contact = theme.recolor_svg(word_svg("CONTACT", "ph", "#ece6d6", "#3a3352", "Contact"))
 suits_row = "".join(suit_svg(s) for s in ("spade", "heart", "club", "diamond"))
@@ -450,6 +451,21 @@ footer {{
       <a class="btn alt" href="https://iogamesus.itch.io/rummycraft">itch.io</a>
     </div>
     <p class="muted">On a phone? Rummycraft plays best right in your browser at <a href="https://play.iogames.us">play.iogames.us</a>.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="spellbounce">
+    <h2 id="spellbounce" style="margin:0">{h_spell}</h2>
+    <p class="kicker">Dungeon puzzle arcade</p>
+    <div class="shot"><img class="scene" src="/img/spellbounce.png" width="960" height="540" loading="lazy" style="display:block;image-rendering:pixelated" alt="Spellbounce: a crystal ball bouncing through a torchlit dungeon past goblins and ogres toward caged gems"></div>
+    <p>A wizard's crystal ball that never stops bouncing. Steer it left and right to grab every gem, beat weaker monsters to level up, and open gates with keys, plates and the right element.</p>
+    <ul class="modes">
+      <li><span><b>Campaign:</b> 25 hand-made levels, from first bounce to the Spire.</span></li>
+      <li><span><b>Level editor:</b> build your own levels and share them with a code.</span></li>
+    </ul>
+    <div class="actions">
+      <a class="btn" href="https://spellbounce.iogames.us">Play now</a>
+    </div>
+    <p class="muted">Free in your browser. Best on a computer with a keyboard for now.</p>
   </section>
 
   <section class="panel" aria-labelledby="hyperbreaks">
